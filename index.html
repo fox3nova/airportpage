@@ -20,45 +20,37 @@
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     
     <style>
-        /* Custom Scrollbar for Webkit */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent; 
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #475569; 
-            border-radius: 3px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #64748b; 
-        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
         body {
-            /* Prevent elastic scrolling on iOS */
             overscroll-behavior-y: none; 
-            /* Fix for iOS height calculation */
             min-height: 100vh;
             min-height: -webkit-fill-available;
+            -webkit-font-smoothing: antialiased;
         }
-        html {
-            height: -webkit-fill-available;
-        }
-        /* Safe area utility classes not in default Tailwind CDN */
+        html { height: -webkit-fill-available; }
+        
+        /* Safe area utilities */
         .pt-safe { padding-top: env(safe-area-inset-top); }
         .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
         .pl-safe { padding-left: env(safe-area-inset-left); }
         .pr-safe { padding-right: env(safe-area-inset-right); }
+
+        /* Typography tweaks */
+        .font-mono-numbers { font-variant-numeric: tabular-nums; }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-900 font-sans overflow-hidden select-none">
+<body class="bg-slate-50 text-slate-900 font-sans overflow-hidden select-none">
     <div id="root" class="h-full"></div>
 
     <script type="text/babel">
         const { useState, useMemo } = React;
 
-        // --- ICONS (Embedded SVGs to avoid dependencies) ---
+        // --- ICONS ---
         const Icons = {
             Plane: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M2 22h20"/><path d="M20.498 15.418 9.68 7.514 6 9.643 3 12.643l.514-4.857 6-4.286-.943-2.571a1.5 1.5 0 0 1 2.786-1.072l4 10.358Z"/><path d="m15.68 15.643 3.818 3.818a1.5 1.5 0 0 0 2.122 0v0a1.5 1.5 0 0 0 0-2.122l-3.818-3.818"/></svg>,
             Radio: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>,
@@ -81,1565 +73,1679 @@
             AlertTriangle: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>,
             ChevronDown: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m6 9 6 6 6-6"/></svg>,
             ChevronRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m9 18 6-6-6-6"/></svg>,
+            Luggage: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M6 20h0a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h0"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><path d="M10 20h4"/><circle cx="16" cy="20" r="2"/><circle cx="8" cy="20" r="2"/></svg>,
+            Coffee: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><line x1="6" x2="6" y1="2" y2="4"/><line x1="10" x2="10" y1="2" y2="4"/><line x1="14" x2="14" y1="2" y2="4"/></svg>,
         };
 
-        // --- DATA STRUCTURE (Complete Index from PDF) ---
+        // --- DATA STRUCTURE ---
         const AIRPORTS_DATA = [
             // --- ENROUTE / GENERAL ---
             {
-                id: 'EAST',
-                icao: 'EAST',
-                iata: 'E-B',
-                name: 'Eastbound / 東線航路',
-                updated: '2019/07',
-                region: 'Enroute',
+                id: 'EAST', icao: 'EAST', iata: 'E-B', name: 'Eastbound / 東線航路', updated: '2019/07', region: 'Enroute',
                 sections: {
-                general: [
-                    { label: '備降場 RCKH', value: 'Suitable 09: 640\'/2150m' },
-                    { label: '備降場 RCKH', value: 'Suitable 27: 830\'/3700m' },
-                    { label: 'CI-019/020', value: 'N70°W80°~W130° 自動換 TRU HEADING' },
-                    { label: 'EVA COMPANY', value: '131.8' },
-                ],
-                departure: [
-                    { note: 'TPE-JPN (FUK): MOLKA 127.5 / MELEN 135.3 / MIDAI 133.3' },
-                    { note: 'TPE-JPN (TKO): IMPAL 133.5 / OTOWA 125.9 / SYOYU 133.6' },
-                ],
-                radio: [
-                    { label: 'RCTP HF', value: '8.903 / 6.532 / 13.300' },
-                    { label: 'TOKYO', value: '118.9 / 133.6' },
-                    { label: 'SAPPORO', value: '124.5 (ALICE)' },
-                    { label: 'NAHA', value: '123.9' },
-                    { label: 'YVR CNTR', value: '134.6 (經蘇俄)' },
-                    { label: 'ANC CNTR', value: '119.1 (PTZGR RDR Contact)' },
-                ],
-                remarks: [
-                    { note: '走 Track 進 OAK 交管通常用 134.15。' },
-                    { note: '回 TPE 走北邊通常在日本 E144/E146 換 FREQ。' },
-                    { note: 'TPE 往 ANC 會在 PTZGR 時 RDR Contact，要換 119.1，CPDLC 之前不會講。' },
-                    { note: '東向回 ANC 通常會在 W139 換 FREQ。' },
-                    { note: '禁航區：TAKESHIMA ISLAND (N3714E13152) 12NM 半徑，FIX TENAS 158/28。' },
-                ]
+                    general: [
+                        { label: '備降場 RCKH', value: 'Suitable 09: 640\'/2150m' },
+                        { label: '備降場 RCKH', value: 'Suitable 27: 830\'/3700m' },
+                        { label: 'CI-019/020', value: 'N70°W80°~W130° 自動換 TRU HEADING' },
+                    ],
+                    departure: [
+                        { note: 'TPE-JPN (FUK): MOLKA 127.5 / MELEN 135.3 / MIDAI 133.3' },
+                        { note: 'TPE-JPN (TKO): IMPAL 133.5 / OTOWA 125.9 / SYOYU 133.6' },
+                    ],
+                    radio: [
+                        { label: 'RCTP HF', value: '8.903 / 6.532 / 13.300' },
+                        { label: 'TOKYO', value: '118.9 / 133.6' },
+                        { label: 'SAPPORO', value: '124.5 (ALICE)' },
+                        { label: 'NAHA', value: '123.9' },
+                        { label: 'YVR CNTR', value: '134.6 (經蘇俄)' },
+                        { label: 'ANC CNTR', value: '119.1 (PTZGR RDR Contact)' },
+                        { label: 'EVA COMPANY', value: '131.8' },
+                    ],
+                    remarks: [
+                        { note: '走 Track 進 OAK 交管通常用 134.15。' },
+                        { note: '回 TPE 走北邊通常在日本 E144/E146 換 FREQ。' },
+                        { note: 'TPE 往 ANC 會在 PTZGR 時 RDR Contact，要換 119.1，CPDLC 之前不會講。' },
+                        { note: '東向回 ANC 通常會在 W139 換 FREQ。' },
+                        { note: '禁航區：TAKESHIMA ISLAND (N3714E13152) 12NM 半徑，FIX TENAS 158/28。' },
+                    ]
                 }
             },
             {
-                id: 'WEST',
-                icao: 'WEST',
-                iata: 'W-B',
-                name: 'Westbound / 西線航路',
-                updated: '2025/09',
-                region: 'Enroute',
+                id: 'WEST', icao: 'WEST', iata: 'W-B', name: 'Westbound / 西線航路', updated: '2025/09', region: 'Enroute',
                 sections: {
-                general: [
-                    { label: 'KABUL FIR', value: '無 ATS / Min FL330' },
-                    { label: 'KABUL Broadcast', value: '125.2 (10 mins before entry)' },
-                    { label: 'ACARS WXR', value: '[RCTP RCKH ROAH-SA]' },
-                ],
-                radio: [
-                    { label: 'DHAKA', value: '125.7 (提早10分 ESDOT)' },
-                    { label: 'KOLKATA', value: '120.575 (TEBOV-10) / 125.9' },
-                    { label: 'DELHI', value: '119.7 (Alpha Control)' },
-                    { label: 'KARACHI', value: '123.16 (提早15分)' },
-                    { label: 'LAHORE', value: '124.1 / 127.5 (提早15分)' },
-                    { label: 'TEHRAN', value: '127.8 / 135.1 (提早10分 Air Defense)' },
-                    { label: 'BAHRAIN', value: '127.525 (提早5分)' },
-                    { label: 'JEDDAH', value: '119.45 (提早5分)' },
-                ],
-                remarks: [
-                    { note: 'KABUL FIR: 進 10 分鐘前廣播 Call Sign, FL, Route, Position, Estimate.' },
-                    { note: 'ANKARA-NICOSIA: From VESAR 提早 10 分鐘叫 126.3。' },
-                    { note: 'DAMASCUS: 提早 5 分鐘叫 121.3。' },
-                    { note: 'Non-RVSM 空域: KABUL, TURKMENABAT, TURKMENBASH, ASHGABAT。' },
-                    { note: 'Westbound 走南邊 (L301) 過 RINDA 很難叫 KOLKATA，可 LOGON VECF。' },
-                ]
+                    general: [
+                        { label: 'KABUL FIR', value: '無 ATS / Min FL330' },
+                        { label: 'KABUL Broadcast', value: '125.2 (10 mins before entry)' },
+                        { label: 'ACARS WXR', value: '[RCTP RCKH ROAH-SA]' },
+                    ],
+                    radio: [
+                        { label: 'DHAKA', value: '125.7 (提早10分 ESDOT)' },
+                        { label: 'KOLKATA', value: '120.575 (TEBOV-10) / 125.9' },
+                        { label: 'DELHI', value: '119.7 (Alpha Control)' },
+                        { label: 'KARACHI', value: '123.16 (提早15分)' },
+                        { label: 'LAHORE', value: '124.1 / 127.5 (提早15分)' },
+                        { label: 'TEHRAN', value: '127.8 / 135.1 (提早10分 Air Defense)' },
+                        { label: 'BAHRAIN', value: '127.525 (提早5分)' },
+                        { label: 'JEDDAH', value: '119.45 (提早5分)' },
+                    ],
+                    remarks: [
+                        { note: 'KABUL FIR: 進 10 分鐘前廣播 Call Sign, FL, Route, Position, Estimate.' },
+                        { note: 'ANKARA-NICOSIA: From VESAR 提早 10 分鐘叫 126.3。' },
+                        { note: 'DAMASCUS: 提早 5 分鐘叫 121.3。' },
+                        { note: 'Non-RVSM 空域: KABUL, TURKMENABAT, TURKMENBASH, ASHGABAT。' },
+                        { note: 'Westbound 走南邊 (L301) 過 RINDA 很難叫 KOLKATA，可 LOGON VECF。' },
+                    ]
                 }
             },
             // --- NORTH AMERICA ---
             {
-                id: 'CYVR',
-                icao: 'CYVR',
-                iata: 'YVR',
-                name: 'Vancouver / 溫哥華',
-                updated: '2016/12',
-                region: 'North America',
+                id: 'CYVR', icao: 'CYVR', iata: 'YVR', name: 'Vancouver / 溫哥華', updated: '2016/12', region: 'North America',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                    { label: 'EOP', value: 'Straight Out' },
-                    { label: 'PDC', value: 'Available' },
-                ],
-                ground: [
-                    { note: 'PAX Gate D65' },
-                    { note: 'CODE ROUTE 通常是 JA' },
-                    { note: 'PDC READ BACK 通常有 IDENT CODE' },
-                ],
-                departure: [
-                    { note: '通常用 08R/26L' },
-                    { note: 'Initial 7000\', PASS 1500\' 換 DEP FREQ' },
-                    { note: 'RWY08R BTN 2300-0600L follow SID to 2000\'' },
-                ],
-                arrival: [
-                    { note: '通常用 08L/26R' },
-                    { note: '正常情況用 IDEL REVERSE' },
-                ],
-                radio: [
-                    { label: 'YVR CNTR', value: '134.6' },
-                    { label: 'DE-ICE', value: '129.95' },
-                ],
-                hotel: {
-                    name: 'Sheraton Vancouver Airport Hotel',
-                    address: '7551 Westminster Highway Richmond, B.C. V6X 1A3',
-                    phone: '604-273-7878',
-                    notes: [
-                    '網路 login 用房號及 last name，不用付費',
-                    '有微波爐、熱水壺',
-                    '健身房在 West Tower 1樓 (24hrs)',
-                    'PICK UP TIME DEP-0145'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                        { label: 'EOP', value: 'Straight Out' },
+                        { label: 'PDC', value: 'Available' },
+                    ],
+                    ground: [
+                        { note: 'PAX Gate D65' },
+                        { note: 'CODE ROUTE 通常是 JA' },
+                        { note: 'PDC READ BACK 通常有 IDENT CODE' },
+                        { note: 'DE/ANTI-ICE: 提前30分鐘跟 129.95 申請。完成後報 TYPE/START TIME/HOLD OVER TIME。' },
+                        { note: 'DE/ANTI-ICE: 整個時間約 01:30，注意多加 9000lb 油量。' },
+                    ],
+                    departure: [
+                        { note: '通常用 08R/26L' },
+                        { note: 'Initial 7000\', PASS 1500\' 換 DEP FREQ' },
+                        { note: 'RWY08R BTN 2300-0600L follow SID to 2000\'' },
+                    ],
+                    arrival: [
+                        { note: '通常用 08L/26R' },
+                        { note: '正常情況用 IDEL REVERSE' },
+                    ],
+                    radio: [
+                        { label: 'YVR CNTR', value: '134.6' },
+                        { label: 'DE-ICE', value: '129.95' },
+                    ],
+                    hotel: {
+                        name: 'Sheraton Vancouver Airport Hotel',
+                        address: '7551 Westminster Highway Richmond, B.C. V6X 1A3',
+                        phone: '604-273-7878',
+                        food: [
+                            '附近有超市',
+                        ],
+                        transport: [
+                            'Pick up time: DEP-0145'
+                        ],
+                        living: [
+                            '網路 login 用房號及 last name，不用付費',
+                            '有微波爐、熱水壺',
+                            '電視無法外接訊號',
+                            '健身房在 West Tower 1樓 (24hrs，無 WiFi)'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'KATL', icao: 'KATL', iata: 'ATL', name: 'Atlanta / 亞特蘭大', updated: '2023/04', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                        { label: 'EOP', value: 'Straight Out' },
+                    ],
+                    ground: [
+                        { note: '停在 South Cargo Ramp (Bay 7/8)' },
+                        { note: 'Taxi SPD 最大 15mph (13kts)' },
+                        { note: 'SCGO 是 uncontrol ramp，建議先叫看看' },
+                    ],
+                    departure: [
+                        { note: '通常用 09L/27R 離場，10,000ft / 125.65' },
+                        { note: 'Tower Clear for takeoff 會加 RNAV to 第一個航點' },
+                        { note: '去 MIA 大多用 THRSR_RNAV DEP (唸 thurser)' },
+                    ],
+                    arrival: [
+                        { note: '通常用 09R/27L 或 10/28 進場' },
+                        { note: '通常會高進場' },
+                        { note: '即使報 WIND CALM，進場還是會很 GUSTY' },
+                        { note: '標高 1026 ft，注意放外型時機' },
+                    ],
+                    hotel: {
+                        name: 'Drury Inn & Suites',
+                        address: '1270 Virginia Ave. Atlanta, GA 30344',
+                        phone: '404-761-4900',
+                        food: [
+                            '有早餐 0600~0930 (六日 0700~1000)',
+                            'Happy Hour 1700~1900',
+                            '附近有速食店跟餐廳'
+                        ],
+                        living: [
+                            '有微波爐、冰箱、浴缸',
+                            '健身房在一樓 (只有跑步機)，有游泳池',
+                            '網路直接連'
+                        ],
+                        transport: [
+                            'Wake up call 是 ATL 運務辦公室的人打電話來',
+                            'PICK UP TIME: DEP-0130'
+                        ],
+                        entertainment: [
+                            '達美航空博物館在飯店出門右轉 (對面有 Walmart)',
+                            '市區有可口可樂博物館跟 CNN 總部'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'KDFW', icao: 'KDFW', iata: 'DFW', name: 'Dallas / 達拉斯', updated: '2025/03', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                        { label: 'Procedure', value: 'FCOMP / NADP1' },
+                        { label: 'EOP', value: 'Straight Out' },
+                    ],
+                    ground: [
+                        { note: '停機在 West Cargo Ramp (WK進去)' },
+                        { note: 'Ramp 是 Uncontrolled Area' },
+                        { note: 'Clearance 常常會把 TCC 念成 TUCUMCARI' },
+                    ],
+                    departure: [
+                        { note: '通常用 FCOMP，18L/36R 離場' },
+                        { note: '離場 10000ft / FREQ North 125.125 South 126.475' },
+                        { note: 'LOWGN DEP 高度限制 5000\' 若太重可考慮 CLB1' },
+                    ],
+                    arrival: [
+                        { note: '通常用 18R/36L 落地' },
+                        { note: '很常帶高進場' },
+                        { note: '即使 Wind Calm 還是很 Gusty' },
+                    ],
+                    hotel: {
+                        name: 'SpringHill Suites by Marriott',
+                        address: '2240 W. Grapevine Mills Circle, Grapevine TX 76051',
+                        phone: '972-724-5500',
+                        food: [
+                            '早餐平日 0630~1000',
+                            'Happy Hour 1800~1930',
+                            '飯店過 Mall 的對面有 Pho'
+                        ],
+                        living: [
+                            '冰箱、微波爐、咖啡機',
+                            '健身房、游泳池在一樓',
+                            'Wifi 登入房號/姓氏'
+                        ],
+                        transport: [
+                            'PICK UP TIME: DEP-0200',
+                            '旁邊有 Mall'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'KIAH', icao: 'KIAH', iata: 'IAH', name: 'Houston / 休士頓', updated: '2016/08', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                        { label: 'EOP', value: 'Straight Out' },
+                    ],
+                    ground: [
+                        { note: 'CARGO 停在 CB2 (EASTERN CARGO)，EC 進去' },
+                    ],
+                    departure: [
+                        { note: '通常用 15L 離場，Initial 4000\' / FREQ 132.25' },
+                        { note: 'RWY15L 離場後通常是右轉超過 180°' },
+                        { note: 'METERING 119.950 滑行前要報' },
+                    ],
+                    arrival: [
+                        { note: '通常用 08R/26L 或 09/27 進場' },
+                        { note: 'FMC DB 沒有 ILS 15L' },
+                        { note: 'NNCEE (音同 Nancy) ARR 可能不會有 T/D' },
+                        { note: '熱對流旺盛，易有 Gusty' },
                     ]
                 }
+            },
+            {
+                id: 'KJFK', icao: 'KJFK', iata: 'JFK', name: 'New York / 紐約', updated: '2022/04', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                        { label: 'EOP', value: '31L/R' },
+                    ],
+                    ground: [
+                        { note: 'TAXI 基本消費 30 分鐘' },
+                        { note: 'PAX 通常在 T4 的 B31' },
+                        { note: 'Cargo Bay 後推不用申請，monitor GND' },
+                    ],
+                    departure: [
+                        { note: '很忙的機場，早點接 AP' },
+                        { note: '常給 Extra Fuel 因應 ATC Delay' },
+                        { note: 'Initial 5000ft / DEP FREQ 135.9' },
+                    ],
+                    arrival: [
+                        { note: '常常會換跑道，Chart 先準備好' },
+                        { note: '若快到 IGN 還沒收到 GATE，換 GLOBAL (131.3) 問' },
+                        { note: '進場一定會帶到機場東南邊再轉，不用急著下高度' },
+                        { note: 'RWY22 進場通常用 VOR DME (噪音管制)' },
+                    ],
+                    hotel: {
+                        name: 'Four Points by Sheraton Flushing',
+                        address: '33-68 Farrington St, Queens, NY 11354',
+                        phone: '+1 718-939-3368',
+                        food: [
+                            '飯店後門出去右轉，有紐約美食街',
+                            '飯店後面有豆花店 ($0.75)',
+                            '麥當勞 0500 開始有早餐',
+                            'Peter Luger 牛排 (坐地鐵約1.5hr)'
+                        ],
+                        living: [
+                            '冰箱、微波爐、咖啡機',
+                            '風大很冷'
+                        ],
+                        transport: [
+                            'PICK UP TIME: DEP-0130',
+                            '紐約地鐵 24hrs'
+                        ],
+                        immigration_departure: [
+                            '勿帶肉蛋蔬菜類',
+                            '治安不好，晚上少出去'
+                        ]
+                    }
                 }
             },
             {
-                id: 'KATL',
-                icao: 'KATL',
-                iata: 'ATL',
-                name: 'Atlanta / 亞特蘭大',
-                updated: '2023/04',
-                region: 'North America',
+                id: 'KLAX', icao: 'KLAX', iata: 'LAX', name: 'Los Angeles / 洛杉磯', updated: '2024/06', region: 'North America',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                    { label: 'EOP', value: 'Straight Out' },
-                ],
-                ground: [
-                    { note: '停在 South Cargo Ramp (Bay 7/8)' },
-                    { note: 'Taxi SPD 最大 15mph (13kts)' },
-                ],
-                departure: [
-                    { note: '通常用 09L/27R 離場，10,000ft / 125.65' },
-                    { note: 'Tower Clear for takeoff 會加 RNAV to 第一個航點' },
-                ],
-                arrival: [
-                    { note: '通常用 09R/27L 或 10/28 進場' },
-                    { note: '通常會高進場' },
-                    { note: '即使報 WIND CALM，進場還是會很 GUSTY' },
-                ],
-                hotel: {
-                    name: 'Drury Inn & Suites',
-                    address: '1270 Virginia Ave. Atlanta, GA 30344',
-                    phone: '404-761-4900',
-                    notes: [
-                    '有早餐 0600~0930',
-                    'Happy Hour 1700~1900',
-                    'PICK UP TIME: DEP-0130'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                        { label: 'Procedure', value: 'FCOMP(24/25) / NADP1(06/07)' },
+                    ],
+                    ground: [
+                        { note: 'D-10 的 RAMP TOW 是 GND NORTH' },
+                        { note: '25R 起飛未獲許可不可越過 HOLDING POSITION' },
+                    ],
+                    departure: [
+                        { note: '通常離場高度 5000ft / 125.2' },
+                        { note: 'SMO/154 海岸線前不可轉彎' },
+                        { note: '去 SFO 通常用 DARRK DEP' },
+                    ],
+                    arrival: [
+                        { note: '貨機停 ICC-5 RAMP' },
+                        { note: 'RWY24R/25L 通常用 IRNMN 或 HUULL ARR' },
+                        { note: '貨機 Rush Hour 易在 CLIFY 被 RDR Vector' },
+                    ],
+                    hotel: {
+                        name: 'Hilton LAX Airport Hotel',
+                        address: '5711 West Century Boulevard, Los Angeles',
+                        phone: '1-310-410-4000',
+                        food: [
+                            '一樓 Bistro 24小時'
+                        ],
+                        living: [
+                            'Crew Lounge: 4042',
+                            'Wifi: flylosangeles',
+                            '有健身房'
+                        ],
+                        transport: [
+                            'PICK UP TIME: DEP-0200 (PAX)',
+                            '對面有 117 公車可到 COSCO ($1.25)',
+                            'Blue Way 3 可去 San Marcus ($0.75)',
+                            'Green 6 可到 Westfield Mall'
+                        ],
+                        immigration_departure: [
+                            '電腦要單獨放在一格'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'KLCK', icao: 'KLCK', iata: 'LCK', name: 'Columbus / 哥倫布', updated: '2019/06', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                        { label: 'Procedure', value: 'FCOMP / NADP1 (23-07L)' },
+                        { label: 'PDC', value: 'No' },
+                    ],
+                    ground: [
+                        { note: 'Parking at RAMP2 or RAMP3 follow me' },
+                        { note: 'TAXI SPD 13kts' },
+                    ],
+                    departure: [
+                        { note: '通常用 05R/23L 離場' },
+                        { note: 'Initial 3000ft / 134.0' },
+                    ],
+                    arrival: [
+                        { note: 'RWY 23R only RNAV' },
+                        { note: 'ELEV 744ft' },
+                        { note: '無 D-ATIS，要很近才聽得到' },
                     ]
                 }
+            },
+            {
+                id: 'KMIA', icao: 'KMIA', iata: 'MIA', name: 'Miami / 邁阿密', updated: '2018/07', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    ground: [
+                        { note: 'CGO Area W-59 (Eastern)' },
+                        { note: 'Gate 內開車要跟 Miami Gates (130.5) 要許可' },
+                        { note: 'W58 跟 W59 是同一點，W59 是斜著停' },
+                    ],
+                    departure: [
+                        { note: '通常用 09/27 離場' },
+                        { note: 'WINCO 5000ft, FREQ 119.45' },
+                    ],
+                    arrival: [
+                        { note: '通常用 09/27 進場' },
+                        { note: 'ILS 09/27 無 DME' },
+                    ],
+                    hotel: {
+                        name: 'HYATT House Miami airport',
+                        address: '5710 Blue Lagoon Dr, Miami, FL 33126',
+                        phone: '(305)269-1922',
+                        food: [
+                            '早餐 0600~1000',
+                            '飯店後面有超市 (可換零錢)'
+                        ],
+                        living: [
+                            'Wifi 直接用姓名登錄'
+                        ],
+                        transport: [
+                            'PICK UP TIME: DEP-0130',
+                            'Shuttle to Dolphin Mall: 1115/1315 出發，回程在 Zone 8 坐 No.5'
+                        ],
+                        immigration_departure: [
+                            '國內線也要填入關單',
+                            '要檢查行李',
+                            '下飛機自己拿 GD 給地勤'
+                        ]
+                    }
                 }
             },
             {
-                id: 'KDFW',
-                icao: 'KDFW',
-                iata: 'DFW',
-                name: 'Dallas / 達拉斯',
-                updated: '2025/03',
-                region: 'North America',
+                id: 'KORD', icao: 'KORD', iata: 'ORD', name: 'Chicago / 芝加哥', updated: '2025/01', region: 'North America',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
-                    { label: 'Procedure', value: 'FCOMP / NADP1' },
-                    { label: 'EOP', value: 'Straight Out' },
-                ],
-                ground: [
-                    { note: '停機在 West Cargo Ramp (WK進去)' },
-                    { note: 'Ramp 是 Uncontrolled Area' },
-                ],
-                departure: [
-                    { note: '通常用 FCOMP，18L/36R 離場' },
-                    { note: '離場 10000ft / FREQ North 125.125 South 126.475' },
-                ],
-                arrival: [
-                    { note: '通常用 18R/36L 落地' },
-                    { note: '很常帶高進場' },
-                ],
-                hotel: {
-                    name: 'SpringHill Suites by Marriott',
-                    address: '2240 W. Grapevine Mills Circle, Grapevine TX 76051',
-                    phone: '972-724-5500',
-                    notes: [
-                    '旁邊有 Mall',
-                    '早餐平日 0630~1000',
-                    'Happy Hour 1800~1930',
-                    'PICK UP TIME: DEP-0200'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                        { label: 'Procedure', value: 'FCOMP / NADP1' },
+                    ],
+                    ground: [
+                        { note: '進 NorthEast Cargo Ramp NN 前叫 122.95' },
+                    ],
+                    departure: [
+                        { note: '通常用 09C/27C-FF 離場, Initial 5000ft' },
+                        { note: 'O\'HARE DEP to BAE use FREQ 125.0' },
+                        { note: 'DEP SPD 250 until advised' },
+                    ],
+                    arrival: [
+                        { note: '通常用 10C/28C 進場' },
+                        { note: 'Center 有時會先給 MSN QNH，再給 ORD QNH' },
+                    ],
+                    hotel: {
+                        name: 'Doubletree Hotel-Chicago Arlington Heights',
+                        address: '75 West Algonquin Road, Arlington Heights, IL',
+                        phone: '847-427-4240',
+                        food: [
+                            '週一至五 1700-1800 Happy Hour',
+                            'Chef Ping (相見歡) 中餐廳 (1700 開)',
+                            '對面有日式 Mall Mitsuwa'
+                        ],
+                        living: [
+                            '微波爐、Wifi (cookie21)'
+                        ],
+                        transport: [
+                            'PICK UP TIME: DEP-0130',
+                            '有 Shuttle 到 Wood Field Mall'
+                        ],
+                        immigration_departure: [
+                            '直飛 ORD 接車在出關後 5D 搭車',
+                            '通常不會遞通知單，看 Crew Info'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'KSDF', icao: 'KSDF', iata: 'SDF', name: 'Louisville / 路易維爾', updated: '2021/09', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    ground: [
+                        { note: 'Ramp11 is not controlled by ATC' },
+                        { note: 'No taxi light on the Ramp' },
+                    ],
+                    departure: [
+                        { note: 'Preferred RWY 17R/35L' },
+                        { note: 'Initial 5000ft / 132.075' },
+                    ],
+                    arrival: [
+                        { note: 'Preferred RWY 17L/R' },
+                        { note: 'If landing 17R vacated via B, NOT end of RWY' },
                     ]
                 }
+            },
+            {
+                id: 'KSEA', icao: 'KSEA', iata: 'SEA', name: 'Seattle / 西雅圖', updated: '2024/12', region: 'North America',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'CGO RAMP 都要跟 RAMP CTRL 126.875 要後推' },
+                    ],
+                    departure: [
+                        { note: '考量重量使用 34R/16L' },
+                        { note: 'Initial 9000 / 120.4' },
+                    ],
+                    arrival: [
+                        { note: 'ILS Signal 常常被干擾' },
+                        { note: '五邊常常會帶很高' },
+                        { note: 'RWY16 有 0.69% down slope' },
+                    ],
+                    hotel: {
+                        name: 'Doubletree by Hilton Seattle APT',
+                        address: '18740 International Boulevard, Seattle, WA',
+                        phone: '206-246-8600',
+                        food: [
+                            '早餐 Voucher $25',
+                            '週一至五 0630-1000'
+                        ],
+                        living: [
+                            '冰箱、Wifi (airline48)',
+                            '健身房 24hrs'
+                        ],
+                        transport: [
+                            'PICK UP TIME: DEP-0120',
+                            '1100-2000 有接車去 Mall (櫃台掃碼)'
+                        ]
+                    }
                 }
             },
             {
-                id: 'KIAH',
-                icao: 'KIAH',
-                iata: 'IAH',
-                name: 'Houston / 休士頓',
-                updated: '2016/08',
-                region: 'North America',
+                id: 'KSFO', icao: 'KSFO', iata: 'SFO', name: 'San Francisco / 舊金山', updated: '2019/12', region: 'North America',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'CARGO 停在 CB2 (EASTERN CARGO)' },
-                ],
-                departure: [
-                    { note: '通常用 15L 離場，Initial 4000\'' },
-                    { note: 'RWY15L 離場後通常是右轉超過 180°' },
-                ],
-                arrival: [
-                    { note: '通常用 08R/26L 或 09/27 進場' },
-                    { note: 'FMC DB 沒有 ILS 15L' },
-                ]
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                        { label: 'Procedure', value: 'FCOMP(10) / NADP1(28)' },
+                    ],
+                    departure: [
+                        { note: '離場常用 28L/R' },
+                        { note: 'DEP ALT 3000 / 135.1' },
+                    ],
+                    arrival: [
+                        { note: 'Cargo 通常用 28L, Gate PLOT10' },
+                        { note: '永遠計畫 QUIET BRIDGE' },
+                        { note: '常給 Re-route' },
+                    ],
+                    hotel: {
+                        name: 'Crowne Plaza Foster City Hotel',
+                        address: '1221 Chess Drive Foster City, CA 94404',
+                        phone: '650-570-5700',
+                        food: [
+                            '日本料理店有組員餐 ($10)',
+                            'The fish market (蟹肉湯不錯)'
+                        ],
+                        living: [
+                            'Wifi (crowne)',
+                            '微波爐在 1F 300 轉角',
+                            '健身房 24hrs'
+                        ],
+                        transport: [
+                            'PICK UP: PAX DEP-0200 / CGO DEP-0120',
+                            'COSTCO 在飯店另一頭'
+                        ],
+                        immigration_departure: [
+                            '不會丟紙本 DEP NOTE，電話會有 Message Light'
+                        ]
+                    }
                 }
             },
             {
-                id: 'KJFK',
-                icao: 'KJFK',
-                iata: 'JFK',
-                name: 'New York / 紐約',
-                updated: '2022/04',
-                region: 'North America',
+                id: 'KVCV', icao: 'KVCV', iata: 'VCV', name: 'Victorville / 維克多維爾', updated: '2024/07', region: 'North America',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                    { label: 'EOP', value: '31L/R' },
-                ],
-                ground: [
-                    { note: 'TAXI 基本消費 30 分鐘' },
-                    { note: 'PAX 通常在 T4 的 B31' },
-                ],
-                departure: [
-                    { note: '很忙的機場，早點接 AP' },
-                    { note: 'Cargo Bay 後推不用申請，monitor GND' },
-                ],
-                arrival: [
-                    { note: '常常會換跑道，Chart 先準備好' },
-                    { note: '若快到 IGN 還沒收到 GATE，換 GLOBAL (131.3) 問' },
-                ],
-                hotel: {
-                    name: 'Four Points by Sheraton Flushing',
-                    address: '33-68 Farrington St, Queens, NY 11354',
-                    phone: '+1 718-939-3368',
-                    notes: [
-                    '附近有很多餐廳 (美食街)',
-                    'PICK UP TIME: DEP-0130',
-                    '治安不是很好，晚上少出去'
-                    ]
-                }
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    departure: [
+                        { note: '沒有 SID，通常 RDR VCT to PMD' },
+                        { note: 'DEP 124.55' },
+                    ],
+                    arrival: [
+                        { note: '沒有 ARR，只會 RDR VCT VISUAL' },
+                        { note: '熱對流明顯，跑道寬 150m 易有高進場錯覺' },
+                        { note: '停 Million Air (C2-C ramp)' },
+                        { note: '塔台有盲區，Landing on your own risk' },
+                    ],
+                    hotel: {
+                        name: 'DoubleTree by Hilton Hotel Ontario Airport',
+                        address: '222 N Vineyard Ave., Ontario, CA91764',
+                        phone: '909-937-0900',
+                        food: [
+                            '沒有提供早餐',
+                            '飯店內有餐廳酒吧'
+                        ],
+                        living: [
+                            '微波爐、咖啡機、Wifi (bluesky/nosmoke)',
+                            '健身房 24hrs'
+                        ],
+                        transport: [
+                            'ONT 飯店接車在 1 棟跟 2 棟中間',
+                            '接車可請司機帶去超市'
+                        ]
+                    }
                 }
             },
             {
-                id: 'KLAX',
-                icao: 'KLAX',
-                iata: 'LAX',
-                name: 'Los Angeles / 洛杉磯',
-                updated: '2024/06',
-                region: 'North America',
+                id: 'PANC', icao: 'PANC', iata: 'ANC', name: 'Anchorage / 安克拉治', updated: '2023/07', region: 'North America',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
-                    { label: 'Procedure', value: 'FCOMP(24/25) / NADP1(06/07)' },
-                ],
-                ground: [
-                    { note: 'D-10 的 RAMP TOW 是 GND NORTH' },
-                    { note: '25R 起飛未獲許可不可越過 HOLDING POSITION' },
-                ],
-                departure: [
-                    { note: '通常離場高度 5000ft / 125.2' },
-                    { note: 'SMO/154 海岸線前不可轉彎' },
-                ],
-                arrival: [
-                    { note: '貨機停 ICC-5 RAMP' },
-                    { note: 'RWY24R/25L 通常用 IRNMN 或 HUULL ARR' },
-                ],
-                hotel: {
-                    name: 'Hilton LAX Airport Hotel',
-                    address: '5711 West Century Boulevard, Los Angeles',
-                    phone: '1-310-410-4000',
-                    notes: [
-                    '一樓 Bistro 24小時',
-                    'Crew Lounge: 4042',
-                    'PICK UP TIME: DEP-0200 (PAX)'
-                    ]
-                }
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-9(W)/-8(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '通常用 33 起飛，Initial 4000\'' },
+                        { note: 'RWY33 爬升率 6.75% (400\'/NM)' },
+                        { note: 'DEP FREQ 118.6' },
+                    ],
+                    arrival: [
+                        { note: 'RWY33 沒有 ARR/APP Chart，通常 RDR VECTOR 90° 攔五邊' },
+                        { note: 'RWY33 只有 REIL，跟 TRACK 有一點 OFFSET' },
+                        { note: 'TPE 來通常 Direct AMOTT Then TED' },
+                    ],
+                    hotel: {
+                        name: 'Hyatt House Anchorage',
+                        address: '5141 Business Park Blvd, Anchorage, AK',
+                        phone: '+1 907-992-2200',
+                        food: [
+                            '早餐 0600~0930',
+                            'H Bar 1700-2200'
+                        ],
+                        living: [
+                            '微波爐、Wifi',
+                            '健身房 24hrs',
+                            '儲藏室 301/501'
+                        ],
+                        transport: [
+                            'PICK UP TIME: DEP-0115',
+                            'Costco 接駁 1030 出發'
+                        ],
+                        immigration_departure: [
+                            '勿帶肉蛋蔬菜類'
+                        ]
+                    }
                 }
             },
             {
-                id: 'KLCK',
-                icao: 'KLCK',
-                iata: 'LCK',
-                name: 'Columbus / 哥倫布',
-                updated: '2019/06',
-                region: 'North America',
+                id: 'PHNL', icao: 'PHNL', iata: 'HNL', name: 'Honolulu / 檀香山', updated: '2014/03', region: 'North America',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
-                    { label: 'Procedure', value: 'FCOMP / NADP1 (23-07L)' },
-                    { label: 'PDC', value: 'No' },
-                ],
-                ground: [
-                    { note: 'Parking at RAMP2 or RAMP3 follow me' },
-                    { note: 'TAXI SPD 13kts' },
-                ],
-                departure: [
-                    { note: '通常用 05R/23L 離場' },
-                    { note: 'Initial 3000ft / 134.0' },
-                ],
-                arrival: [
-                    { note: 'RWY 23R only RNAV' },
-                    { note: 'ELEV 744ft' },
-                ]
-                }
-            },
-            {
-                id: 'KMIA',
-                icao: 'KMIA',
-                iata: 'MIA',
-                name: 'Miami / 邁阿密',
-                updated: '2018/07',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'CGO Area W-59 (Eastern)' },
-                    { note: 'Gate 內開車要跟 Miami Gates (130.5) 要許可' },
-                ],
-                departure: [
-                    { note: '通常用 09/27 離場' },
-                    { note: 'WINCO 5000ft, FREQ 119.45' },
-                ],
-                arrival: [
-                    { note: '通常用 09/27 進場' },
-                    { note: 'ILS 09/27 無 DME' },
-                ],
-                hotel: {
-                    name: 'HYATT House Miami airport',
-                    address: '5710 Blue Lagoon Dr, Miami, FL 33126',
-                    phone: '(305)269-1922',
-                    notes: [
-                    '早餐 0600~1000',
-                    '飯店後面有超市',
-                    'PICK UP TIME: DEP-0130'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'KORD',
-                icao: 'KORD',
-                iata: 'ORD',
-                name: 'Chicago / 芝加哥',
-                updated: '2025/01',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
-                    { label: 'Procedure', value: 'FCOMP / NADP1' },
-                ],
-                ground: [
-                    { note: '進 NorthEast Cargo Ramp NN 前叫 122.95' },
-                ],
-                departure: [
-                    { note: '通常用 09C/27C-FF 離場' },
-                    { note: 'DEP SPD 250 until advised' },
-                ],
-                arrival: [
-                    { note: '通常用 10C/28C 進場' },
-                    { note: 'Center 有時會先給 MSN QNH，再給 ORD QNH' },
-                ],
-                hotel: {
-                    name: 'Doubletree Hotel-Chicago Arlington Heights',
-                    address: '75 West Algonquin Road, Arlington Heights, IL',
-                    phone: '847-427-4240',
-                    notes: [
-                    '對面有日式 Mall Mitsuwa',
-                    'PICK UP TIME: DEP-0130'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'KSDF',
-                icao: 'KSDF',
-                iata: 'SDF',
-                name: 'Louisville / 路易維爾',
-                updated: '2021/09',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'Ramp11 is not controlled by ATC' },
-                    { note: 'No taxi light on the Ramp' },
-                ],
-                departure: [
-                    { note: 'Preferred RWY 17R/35L' },
-                    { note: 'Initial 5000ft / 132.075' },
-                ],
-                arrival: [
-                    { note: 'Preferred RWY 17L/R' },
-                    { note: 'If landing 17R vacated via B, NOT end of RWY' },
-                ]
-                }
-            },
-            {
-                id: 'KSEA',
-                icao: 'KSEA',
-                iata: 'SEA',
-                name: 'Seattle / 西雅圖',
-                updated: '2024/12',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'CGO RAMP 都要跟 RAMP CTRL 126.875 要後推' },
-                ],
-                departure: [
-                    { note: '考量重量使用 34R/16L' },
-                    { note: 'Initial 9000 / 120.4' },
-                ],
-                arrival: [
-                    { note: 'ILS Signal 常常被干擾' },
-                    { note: '五邊常常會帶很高' },
-                ],
-                hotel: {
-                    name: 'Doubletree by Hilton Seattle APT',
-                    address: '18740 International Boulevard, Seattle, WA',
-                    phone: '206-246-8600',
-                    notes: [
-                    '早餐 Voucher $25',
-                    'PICK UP TIME: DEP-0120'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'KSFO',
-                icao: 'KSFO',
-                iata: 'SFO',
-                name: 'San Francisco / 舊金山',
-                updated: '2019/12',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
-                    { label: 'Procedure', value: 'FCOMP(10) / NADP1(28)' },
-                ],
-                departure: [
-                    { note: '離場常用 28L/R' },
-                    { note: 'DEP ALT 3000 / 135.1' },
-                ],
-                arrival: [
-                    { note: 'Cargo 通常用 28L, Gate PLOT10' },
-                    { note: '永遠計畫 QUIET BRIDGE' },
-                ],
-                hotel: {
-                    name: 'Crowne Plaza Foster City Hotel',
-                    address: '1221 Chess Drive Foster City, CA 94404',
-                    phone: '650-570-5700',
-                    notes: [
-                    'COSTCO 在飯店另一頭',
-                    'PICK UP: PAX DEP-0200 / CGO DEP-0120'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'KVCV',
-                icao: 'KVCV',
-                iata: 'VCV',
-                name: 'Victorville / 維克多維爾',
-                updated: '2024/07',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                departure: [
-                    { note: '沒有 SID，通常 RDR VCT to PMD' },
-                    { note: 'DEP 124.55' },
-                ],
-                arrival: [
-                    { note: '沒有 ARR，只會 RDR VCT VISUAL' },
-                    { note: '熱對流明顯，跑道寬 150m 易有高進場錯覺' },
-                    { note: '停 Million Air (C2-C ramp)' },
-                ],
-                hotel: {
-                    name: 'DoubleTree by Hilton Hotel Ontario Airport',
-                    address: '222 N Vineyard Ave., Ontario, CA91764',
-                    phone: '909-937-0900',
-                    notes: [
-                    '沒有提供早餐',
-                    'ONT 飯店接車在 1 棟跟 2 棟中間'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'PANC',
-                icao: 'PANC',
-                iata: 'ANC',
-                name: 'Anchorage / 安克拉治',
-                updated: '2023/07',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-9(W)/-8(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '通常用 33 起飛，Initial 4000\'' },
-                    { note: 'RWY33 爬升率 6.75% (400\'/NM)' },
-                ],
-                arrival: [
-                    { note: 'RWY33 沒有 ARR/APP Chart，通常 RDR VECTOR 90° 攔五邊' },
-                    { note: 'RWY33 只有 REIL，跟 TRACK 有一點 OFFSET' },
-                ],
-                hotel: {
-                    name: 'Hyatt House Anchorage',
-                    address: '5141 Business Park Blvd, Anchorage, AK',
-                    phone: '+1 907-992-2200',
-                    notes: [
-                    '早餐 0600~0930',
-                    'PICK UP TIME: DEP-0115',
-                    'Costco 接駁 1030 出發'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'PHNL',
-                icao: 'PHNL',
-                iata: 'HNL',
-                name: 'Honolulu / 檀香山',
-                updated: '2014/03',
-                region: 'North America',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC-10' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '通常用 08R 起飛' },
-                    { note: '起飛後 18000\' 以前 LOGON KZAK' },
-                ],
-                arrival: [
-                    { note: '通常用 08L 落地' },
-                    { note: 'ILS 都沒有 DME' },
-                ],
-                hotel: {
-                    name: 'RAMADA PLAZA',
-                    address: '1830 Ala Moana Blvd. Honolulu, Hawaii',
-                    phone: '(808)955-1111',
-                    notes: [
-                    '附近有麥當勞及 ABC Store',
-                    'Ala Moana Mall 在附近'
-                    ]
-                }
+                    general: [
+                        { label: 'Time Zone', value: 'UTC-10' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '通常用 08R 起飛, Initial 5000ft' },
+                        { note: 'DEP FREQ 119.5' },
+                        { note: '起飛後 18000\' 以前 LOGON KZAK' },
+                    ],
+                    arrival: [
+                        { note: '通常用 08L 落地' },
+                        { note: 'ILS 都沒有 DME' },
+                    ],
+                    hotel: {
+                        name: 'RAMADA PLAZA',
+                        address: '1830 Ala Moana Blvd. Honolulu, Hawaii',
+                        phone: '(808)955-1111',
+                        food: [
+                            '附近有麥當勞及 ABC Store'
+                        ],
+                        living: [
+                            '無線網路只有大廳收得到'
+                        ],
+                        transport: [
+                            'Ala Moana Mall 在附近'
+                        ],
+                        immigration_departure: [
+                            '地勤會給飛行資料袋'
+                        ]
+                    }
                 }
             },
 
             // --- EUROPE ---
             {
-                id: 'EDDF',
-                icao: 'EDDF',
-                iata: 'FRA',
-                name: 'Frankfurt / 法蘭克福',
-                updated: '2016/12',
-                region: 'Europe',
+                id: 'EDDF', icao: 'EDDF', iata: 'FRA', name: 'Frankfurt / 法蘭克福', updated: '2016/12', region: 'Europe',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'PAX E5, CGO S11' },
-                ],
-                departure: [
-                    { note: '離場常用 RWY18' },
-                    { note: 'RNAV 會有 OVERLAY 字樣' },
-                ],
-                arrival: [
-                    { note: '通常用 07R/25L' },
-                    { note: '要預期 ARRIVAL 會給 RDR VECTOR' },
-                ],
-                hotel: {
-                    name: 'Sheraton Frankfurt Airport Hotel',
-                    address: 'Hugo Eckener Ring 15, Frankfurt Airport',
-                    phone: '+49-69-69770',
-                    notes: [
-                    '早餐 €14 (報房號)',
-                    '房間冰箱上鎖',
-                    'Crew Lounge 3020 有微波爐'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'PAX E5, CGO S11' },
+                    ],
+                    departure: [
+                        { note: '離場常用 RWY18' },
+                        { note: 'Initial 4000ft / DEP FREQ 120.425' },
+                        { note: 'RNAV 會有 OVERLAY 字樣' },
+                    ],
+                    arrival: [
+                        { note: '通常用 07R/25L' },
+                        { note: '要預期 ARRIVAL 會給 RDR VECTOR' },
+                    ],
+                    hotel: {
+                        name: 'Sheraton Frankfurt Airport Hotel',
+                        address: 'Hugo Eckener Ring 15, Frankfurt Airport',
+                        phone: '+49-69-69770',
+                        food: [
+                            '早餐 €14 (報房號)',
+                            'Terminal C 一樓有超市及 Pilot Shop'
+                        ],
+                        living: [
+                            '房間冰箱上鎖',
+                            'Crew Lounge 3020 有微波爐',
+                            'Wifi 用房號及 Last Name'
+                        ],
+                        transport: [
+                            '去市區坐火車，買團體票 (2-5人) €16.4',
+                            'Rüdesheim (呂德斯海姆) 來回 €9'
+                        ],
+                        immigration_departure: [
+                            'Terminal 1 退稅 (B區)',
+                            '電腦單獨放一格'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'EGCC', icao: 'EGCC', iata: 'MAN', name: 'Manchester / 曼徹斯特', updated: '2016/12', region: 'Europe',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+0(W)/+1(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: 'Initial 5000ft' },
+                        { note: 'DEP FREQ 118.775' }
+                    ],
+                    arrival: [
+                        { note: 'Clear for Approach 並沒有 Clear 下降高度' },
+                    ],
+                    hotel: {
+                        name: 'Radisson Blu Hotel',
+                        address: 'Chicago Avenue Manchester M90 3RA',
+                        phone: '44-161-4905000',
+                        living: [
+                            '冰箱有電子偵測勿動',
+                            '沒有微波爐'
+                        ],
+                        transport: [
+                            '火車到 Piccadilly 來回 £3.6'
+                        ],
+                        immigration_departure: [
+                            '安檢很慢，自己斟酌時間',
+                            'KL 改到 Terminal 3'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'EHAM', icao: 'EHAM', iata: 'AMS', name: 'Amsterdam / 阿姆斯特丹', updated: '2024/01', region: 'Europe',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'RWY24 進跑道在 S8' },
+                        { note: 'F Gate 密碼: 2305A' },
+                    ],
+                    departure: [
+                        { note: 'Noise Sensor 敏感，早點接 A/P' },
+                        { note: 'Initial FL060 / DEP FREQ 119.05' },
+                        { note: '離場轉彎坡度用 25°' },
+                    ],
+                    arrival: [
+                        { note: 'CGO Gate 通常在 S Ramp' },
+                        { note: '落完地後 4 發動機機型關一顆滑行' },
+                    ],
+                    hotel: {
+                        name: 'Novotel Amsterdam City',
+                        address: 'Europaboulevard 10, 1083 AD Amsterdam',
+                        phone: '020-541-1123',
+                        food: [
+                            '可帶微波食品入境'
+                        ],
+                        living: [
+                            '有熱水瓶、咖啡機',
+                            'Wifi 直接登入'
+                        ],
+                        transport: [
+                            '飯店可租腳踏車'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0200',
+                            '退稅在 T3 Immigration 旁',
+                            'ACM 坐計程車請司機開收據'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'ELLX', icao: 'ELLX', iata: 'LUX', name: 'Luxembourg /盧森堡', updated: '2026/02', region: 'Europe',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'OFP 直接送飛機，不用去 CGOLUX' },
+                    ],
+                    departure: [
+                        { note: 'Initial 4000ft ASAP pass 500\' contact DEP 120.885' },
+                    ],
+                    arrival: [
+                        { note: '落地用 Idle Reverse' },
+                        { note: 'Cargo Parking Gate P7' },
+                        { note: '跑道有明顯斜率' },
+                    ],
+                    hotel: {
+                        name: 'NOVOTEL Kirchberg',
+                        address: '6, rue du Fort Niedergrunewald L-2226',
+                        phone: '+352-429848-1',
+                        food: [
+                            '早餐：平日 0600-1000, 假日 0700-1100',
+                            '進關不查食品 (可帶微波/泡麵)',
+                            '飲水機有氣泡水'
+                        ],
+                        living: [
+                            '有熱水瓶',
+                            'Wifi 直接登錄'
+                        ],
+                        transport: [
+                            '輕軌跟市區公車免費',
+                            'Bus 118 改去總站坐 (往 Auchan)',
+                            'Trier 來回 €9.0'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0200',
+                            '出境先在櫃台拿 GD',
+                            'Shuttle Bus 若沒來電洽：0-24566060',
+                            '通關：走門廳中間門 > 按門鈴'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'LKPR', icao: 'LKPR', iata: 'PRG', name: 'Prague / 布拉格', updated: '2018/03', region: 'Europe',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'CGO Gate E6/E7A' },
+                        { note: '有 TOBT 跟 TSAT' },
+                    ],
+                    departure: [
+                        { note: 'Initial 5000ft / DEP FREQ 120.525' }
+                    ],
+                    arrival: [
+                        { note: '常用 RWY24，跑道中間下坡' },
+                        { note: 'Noise Sensor 關係，若用 RWY31 盡量不 reverse' },
                     ]
                 }
-                }
             },
             {
-                id: 'EGCC',
-                icao: 'EGCC',
-                iata: 'MAN',
-                name: 'Manchester / 曼徹斯特',
-                updated: '2016/12',
-                region: 'Europe',
+                id: 'LIMC', icao: 'LIMC', iata: 'MXP', name: 'Milano / 米蘭', updated: '2012/03', region: 'Europe',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+0(W)/+1(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                arrival: [
-                    { note: 'Clear for Approach 並沒有 Clear 下降高度' },
-                ],
-                hotel: {
-                    name: 'Radisson Blu Hotel',
-                    address: 'Chicago Avenue Manchester M90 3RA',
-                    phone: '44-161-4905000',
-                    notes: [
-                    '冰箱有電子偵測勿動',
-                    '沒有微波爐'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                        { label: 'Procedure', value: 'FCOMP(10)/NADP1(28)' },
+                    ],
+                    departure: [
+                        { note: 'DEP Freq: 125.75' },
+                    ],
+                    arrival: [
+                        { note: 'Ramp 715-718' },
+                        { note: '進場通常會帶很高' },
                     ]
-                }
-                }
-            },
-            {
-                id: 'EHAM',
-                icao: 'EHAM',
-                iata: 'AMS',
-                name: 'Amsterdam / 阿姆斯特丹',
-                updated: '2024/01',
-                region: 'Europe',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'RWY24 進跑道在 S8' },
-                    { note: 'F Gate 密碼: 2305A' },
-                ],
-                departure: [
-                    { note: 'Noise Sensor 敏感，早點接 A/P' },
-                    { note: '離場轉彎坡度用 25°' },
-                ],
-                arrival: [
-                    { note: 'CGO Gate 通常在 S Ramp' },
-                    { note: '落完地後 4 發動機機型關一顆滑行' },
-                ],
-                hotel: {
-                    name: 'Novotel Amsterdam City',
-                    address: 'Europaboulevard 10, 1083 AD Amsterdam',
-                    phone: '020-541-1123',
-                    notes: [
-                    '可帶微波食品入境',
-                    'PICK UP TIME: DEP-0200'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'ELLX',
-                icao: 'ELLX',
-                iata: 'LUX',
-                name: 'Luxembourg /盧森堡',
-                updated: '2026/02',
-                region: 'Europe',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'OFP 直接送飛機，不用去 CGOLUX' },
-                ],
-                departure: [
-                    { note: 'Initial 4000ft ASAP pass 500\' contact DEP 120.885' },
-                ],
-                arrival: [
-                    { note: '落地用 Idle Reverse' },
-                    { note: 'Cargo Parking Gate P7' },
-                ],
-                hotel: {
-                    name: 'NOVOTEL Kirchberg',
-                    address: '6, rue du Fort Niedergrunewald L-2226',
-                    phone: '+352-429848-1',
-                    notes: [
-                    '輕軌跟市區公車不用錢',
-                    'PICK UP TIME: DEP-0200',
-                    '飲水機有氣泡水'
-                    ]
-                }
-                }
-            },
-            {
-                id: 'LKPR',
-                icao: 'LKPR',
-                iata: 'PRG',
-                name: 'Prague / 布拉格',
-                updated: '2018/03',
-                region: 'Europe',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'CGO Gate E6/E7A' },
-                ],
-                arrival: [
-                    { note: '常用 RWY24，跑道中間下坡' },
-                    { note: 'Noise Sensor 關係，若用 RWY31 盡量不 reverse' },
-                ]
-                }
-            },
-            {
-                id: 'LIMC',
-                icao: 'LIMC',
-                iata: 'MXP',
-                name: 'Milano / 米蘭',
-                updated: '2012/03',
-                region: 'Europe',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
-                    { label: 'Procedure', value: 'FCOMP(10)/NADP1(28)' },
-                ],
-                departure: [
-                    { note: 'DEP Freq: 125.75' },
-                ],
-                arrival: [
-                    { note: 'Ramp 715-718' },
-                    { note: '進場通常會帶很高' },
-                ]
                 }
             },
 
             // --- ASIA / MIDDLE EAST ---
             {
-                id: 'OMAA',
-                icao: 'OMAA',
-                iata: 'AUH',
-                name: 'Abu Dhabi / 阿布達比',
-                updated: '2015/01',
-                region: 'Middle East',
+                id: 'OMAA', icao: 'OMAA', iata: 'AUH', name: 'Abu Dhabi / 阿布達比', updated: '2015/01', region: 'Middle East',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+4' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                departure: [
-                    { note: '爬升可能有逆溫，考慮 CLB1' },
-                    { note: 'WestBound 進 TEHRAN 提早 10 分鐘叫' },
-                ],
-                arrival: [
-                    { note: 'Cargo 停機位在 T2 Apron' },
-                ],
-                hotel: {
-                    name: 'Hala Arjaan by Rotana',
-                    address: 'P.O.Box 45200 Abu Dhabi',
-                    phone: '971-2-6979071',
-                    notes: [
-                    '有廚房、洗衣機',
-                    'PICK UP TIME: DEP-0130'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+4' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    departure: [
+                        { note: 'Initial 3000ft / DEP FREQ 124.4' },
+                        { note: '爬升可能有逆溫，考慮 CLB1' },
+                        { note: 'WestBound 進 TEHRAN 提早 10 分鐘叫' },
+                    ],
+                    arrival: [
+                        { note: 'Cargo 停機位在 T2 Apron' },
+                    ],
+                    hotel: {
+                        name: 'Hala Arjaan by Rotana',
+                        address: 'P.O.Box 45200 Abu Dhabi',
+                        phone: '971-2-6979071',
+                        food: [
+                            '酪梨汁 (Avocado) 好喝',
+                            'SARAWAN 羊排不錯'
+                        ],
+                        living: [
+                            '有廚房、洗衣機',
+                            'Wifi 需建立帳號'
+                        ],
+                        transport: [
+                            '人命不值錢，注意行車安全',
+                            '市區車速 80 起跳'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0130',
+                            'GD 一定要清楚，不能手寫',
+                            '入關要 2 張 GD'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'OMDW', icao: 'OMDW', iata: 'DWC', name: 'Dubai / 杜拜', updated: '2023/04', region: 'Middle East',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+4' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    ground: [
+                        { note: 'GATE 在 S3 的 RAMP' },
+                        { note: 'Taxi 可能會給 Follow the green' },
+                    ],
+                    departure: [
+                        { note: 'RWY12 離場通常是 RWY HDG, Initial 3000\'' },
+                        { note: 'DEP FREQ 120.45' },
+                    ],
+                    arrival: [
+                        { note: '離 OMDB 很近，會下很快或很晚下' },
+                    ],
+                    hotel: {
+                        name: 'Rose Rayhaan By Rotana',
+                        address: 'Sheikh Zayed Road, Dubai',
+                        phone: '+971 4 2792449',
+                        food: [
+                            '早餐 AED60',
+                            '飯店對面有 24H 餐廳 Metro Falcon'
+                        ],
+                        living: [
+                            '有微波爐、熱水瓶',
+                            '健身房 4F (0600-2200)'
+                        ],
+                        transport: [
+                            'Dubai Mall 捷運 25 號站',
+                            '捷運有女性專用車廂 (粉紅色)'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0200',
+                            'GD 需蓋公司章',
+                            '離店記得拿 GD，坐車到 PAX Terminal 134 櫃台'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'RJAA', icao: 'RJAA', iata: 'NRT', name: 'Narita / 成田', updated: '2025/12', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+9' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'PUSHBACK 前 10 分鐘開 APU' },
+                        { note: '開車前 5 分鐘要 CLEARANCE' },
+                        { note: 'TAXIWAY 很複雜，小心' },
+                    ],
+                    departure: [
+                        { note: '通常用 PIGOK DEP FL240 / FREQ 124.2' },
+                        { note: '通常用 34L/16R 離場' },
+                    ],
+                    arrival: [
+                        { note: '通常用 RUTAS G (16L) / RUTAS T (34R)' },
+                        { note: 'RWY 34 有 Gear Down Operation' },
+                    ],
+                    radio: [
+                        { label: 'GND East', value: '121.85' },
+                        { label: 'GND West', value: '121.95' },
+                    ],
+                    hotel: {
+                        name: 'Garden Hotel',
+                        address: '241-1 Yoshikura, Narita, Chiba',
+                        phone: '0476-23-5522',
+                        food: [
+                            '對面有 24H 超商 Mini Shop'
+                        ],
+                        living: [
+                            'Wifi: Docomo'
+                        ],
+                        transport: [
+                            '飯店有 BUS 去 AEON Mall',
+                            '接車在對街 24 號站'
+                        ],
+                        immigration_departure: [
+                            'Check-in 行李到 H 櫃台',
+                            '入關後走中間手扶梯到 1 樓 Gate 70M 接車',
+                            'Gate 密碼: 上中鍵 > 0123 > 下中鍵'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'RJBB', icao: 'RJBB', iata: 'KIX', name: 'Kansai / 關西', updated: '2023/10', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+9' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: 'Max SPD 200K below 3000\'' },
+                        { note: '通常用 HELEN SID, Initial 9000\' / FREQ 119.2' },
+                    ],
+                    arrival: [
+                        { note: '通常用 06L/24R 進場' },
+                        { note: 'RWY24 比較複雜，建議用 LNAV/VNAV' },
+                    ],
+                    radio: [
+                        { label: 'TOW 06R', value: '118.2' },
+                        { label: 'TOW 06L', value: '118.0' },
+                    ],
+                    hotel: {
+                        name: 'Hotel Nikko Kansai Airport',
+                        address: '泉佐野市泉州空港北1番地',
+                        phone: '072-455-1111',
+                        food: [
+                            '一樓有便利商店'
+                        ],
+                        living: [
+                            'Wifi: kixnikko'
+                        ],
+                        transport: [
+                            '往臨空城每 30 分鐘一班 (#12號)',
+                            '到梅田直達巴士 (Terminal 1 #5)'
+                        ],
+                        immigration_departure: [
+                            'Pick Up Time 參考 Crew Info',
+                            '客機走 North Security, North Gate 104 接車'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'RJCC', icao: 'RJCC', iata: 'CTS', name: 'New Chitose / 新千歲', updated: '2016/12', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+9' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '通常用 01L/19R' },
+                        { note: 'DEP FREQ 124.7; FL240' },
+                    ],
+                    arrival: [
+                        { note: '通常用 01R/19L' },
+                        { note: '低空風很亂' },
+                    ],
+                    hotel: {
+                        name: 'Hotel Emisia Sapporo',
+                        address: '5-25 Atsubetsu Chuo 2-jo 5-chome',
+                        phone: '+81(11)895-8811',
+                        food: [
+                            '早餐券 0630~1030',
+                            '串鳥燒烤店不錯'
+                        ],
+                        living: [
+                            'Wifi: hospitality17',
+                            '有浴缸'
+                        ],
+                        transport: [
+                            '坐 JR 到札幌較快 ¥260'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'RJFF', icao: 'RJFF', iata: 'FUK', name: 'Fukuoka / 福岡', updated: '2016/04', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+9' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'PAX GATE 53-58' },
+                    ],
+                    departure: [
+                        { note: '通常用 MORIO DEP' },
+                        { note: 'Initial FL160 / FREQ 119.7' },
+                    ],
+                    arrival: [
+                        { note: 'RWY16 通常很早下到 2000\'' },
+                        { note: 'RWY34 通常給 VISUAL' },
                     ]
                 }
+            },
+            {
+                id: 'RJGG', icao: 'RJGG', iata: 'NGO', name: 'Nagoya / 名古屋', updated: '2019/12', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+9' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '通常用 ISE DEP' },
+                        { note: 'Initial 7000ft / FREQ 120.0' },
+                    ],
+                    arrival: [
+                        { note: 'L/G down 3000B' },
+                        { note: 'Final Flap 1500B' },
+                    ],
+                    hotel: {
+                        name: 'Comfort Hotel',
+                        address: '4 Chome-2-3 Centrair, Tokoname',
+                        phone: '+81 569-38-7211',
+                        food: [
+                            '早餐 0630~1030',
+                            '一樓出口右轉有 7-11'
+                        ],
+                        living: [
+                            'Wifi: comforthotel',
+                            '有浴缸'
+                        ]
+                    }
                 }
             },
             {
-                id: 'OMDW',
-                icao: 'OMDW',
-                iata: 'DWC',
-                name: 'Dubai / 杜拜',
-                updated: '2023/04',
-                region: 'Middle East',
+                id: 'RKSI', icao: 'RKSI', iata: 'ICN', name: 'Incheon / 仁川', updated: '2020/02', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+4' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'GATE 在 S3 的 RAMP' },
-                    { note: 'Taxi 可能會給 Follow the green' },
-                ],
-                departure: [
-                    { note: 'RWY12 離場通常是 RWY HDG, Initial 3000\'' },
-                ],
-                arrival: [
-                    { note: '離 OMDB 很近，會下很快或很晚下' },
-                ],
-                hotel: {
-                    name: 'Rose Rayhaan By Rotana',
-                    address: 'Sheikh Zayed Road, Dubai',
-                    phone: '+971 4 2792449',
-                    notes: [
-                    '飯店對面有 24H 餐廳 Metro Falcon',
-                    'PICK UP TIME: DEP-0200'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+9' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'PDC 要在 TSAT-5 才能要' },
+                        { note: '通常 Follow the green' },
+                    ],
+                    departure: [
+                        { note: '通常用 15R/33L' },
+                        { note: 'Initial FL260 / FREQ 125.15' },
+                    ],
+                    arrival: [
+                        { note: '通常用 15L/33R' },
+                        { note: 'IDLE REV' },
                     ]
                 }
-                }
             },
             {
-                id: 'RJAA',
-                icao: 'RJAA',
-                iata: 'NRT',
-                name: 'Narita / 成田',
-                updated: '2025/12',
-                region: 'Asia',
+                id: 'ROAH', icao: 'ROAH', iata: 'OKA', name: 'Naha / 那霸', updated: '2018/07', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+9' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'PUSHBACK 前 10 分鐘開 APU' },
-                    { note: '開車前 5 分鐘要 CLEARANCE' },
-                ],
-                departure: [
-                    { note: '通常用 PIGOK DEP FL240' },
-                    { note: '通常用 34L/16R 離場' },
-                ],
-                arrival: [
-                    { note: '通常用 RUTAS G (16L) / RUTAS T (34R)' },
-                    { note: 'RWY 34 有 Gear Down Operation' },
-                ],
-                hotel: {
-                    name: 'Garden Hotel',
-                    address: '241-1 Yoshikura, Narita, Chiba',
-                    phone: '0476-23-5522',
-                    notes: [
-                    '對面有 24H 超商 Mini Shop',
-                    '飯店有 BUS 去 AEON Mall',
-                    'Check-in 行李到 H 櫃台'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+9' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    departure: [
+                        { note: '有 1000\' 高度限制，ACC/THR RED 用 700\'' },
+                        { note: 'Max SPD 200Kt BELOW 3000\'' },
+                        { note: 'DEP FREQ 119.1' },
+                    ],
+                    arrival: [
+                        { note: 'RWY18 只有 VOR 或 RNAV' },
+                        { note: 'RWY36 LOC 跟跑道是斜的' },
                     ]
                 }
-                }
             },
             {
-                id: 'RJBB',
-                icao: 'RJBB',
-                iata: 'KIX',
-                name: 'Kansai / 關西',
-                updated: '2023/10',
-                region: 'Asia',
+                id: 'RPLL', icao: 'RPLL', iata: 'MNL', name: 'Manila / 馬尼拉', updated: '2019/03', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+9' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: 'Max SPD 200K below 3000\'' },
-                    { note: '通常用 HELEN SID, Initial 9000\'' },
-                ],
-                arrival: [
-                    { note: '通常用 06L/24R 進場' },
-                    { note: 'RWY24 比較複雜，建議用 LNAV/VNAV' },
-                ],
-                hotel: {
-                    name: 'Hotel Nikko Kansai Airport',
-                    address: '泉佐野市泉州空港北1番地',
-                    phone: '072-455-1111',
-                    notes: [
-                    '一樓有便利商店',
-                    'Pick Up Time 參考 Crew Info'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: 'TOW 常常給 RWY HDG 7000\'' },
+                        { note: 'DEP FREQ 124.4' },
+                        { note: '去 HKG 離場通常用 CAB_' },
+                    ],
+                    arrival: [
+                        { note: 'TMA SPD 250K' },
+                        { note: 'ILS 常常被干擾' },
+                    ],
+                    radio: [
+                        { label: 'CARGO RAMP', value: '121.7' },
                     ]
                 }
+            },
+            {
+                id: 'VHHH', icao: 'VHHH', iata: 'HKG', name: 'Hong Kong / 香港', updated: '2025/02', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    ground: [
+                        { note: 'PDC 0730-0030LT' },
+                    ],
+                    departure: [
+                        { note: '5000ft / 122.0' },
+                        { note: '2300LT 後多用 RASSE3A (Noise)' },
+                    ],
+                    arrival: [
+                        { note: '進場有些點有 SPD LIMIT' },
+                        { note: '過 TOPUN 才可以上 APP Mode' },
+                    ],
+                    hotel: {
+                        name: 'REGAL HOTEL 富豪機場酒店',
+                        address: '9 Cheong Tat Road, HKIA',
+                        phone: '+852-22868888',
+                        living: [
+                            'Wifi 帳號房號 密碼 Last Name'
+                        ],
+                        immigration_departure: [
+                            '貨機過海關後去 Gate 523 搭接駁車',
+                            '先到 F 櫃台拿 GD'
+                        ]
+                    }
                 }
             },
             {
-                id: 'RJCC',
-                icao: 'RJCC',
-                iata: 'CTS',
-                name: 'New Chitose / 新千歲',
-                updated: '2016/12',
-                region: 'Asia',
+                id: 'VABB', icao: 'VABB', iata: 'BOM', name: 'Mumbai / 孟買', updated: '2022/07', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+9' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '通常用 01L/19R' },
-                    { note: 'DEP FREQ 124.7; FL240' },
-                ],
-                arrival: [
-                    { note: '通常用 01R/19L' },
-                    { note: '低空風很亂' },
-                ],
-                hotel: {
-                    name: 'Hotel Emisia Sapporo',
-                    address: '5-25 Atsubetsu Chuo 2-jo 5-chome',
-                    phone: '+81(11)895-8811',
-                    notes: [
-                    '早餐券 0630~1030',
-                    '坐 JR 到札幌較快 ¥260'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+5.5' },
+                        { label: 'Procedure', value: 'FCOMP / NADP1' },
+                    ],
+                    ground: [
+                        { note: 'Taxi SPD < 15Kts' },
+                        { note: 'DCL 提前 20 分鐘' },
+                    ],
+                    departure: [
+                        { note: '通常用 09/27' },
+                        { note: 'FL80 通過 800ft FREQ 127.9' },
+                    ],
+                    arrival: [
+                        { note: 'FL150 以下 SPD 220K' },
+                        { note: '冬天能見度差，多帶油' },
                     ]
                 }
-                }
             },
             {
-                id: 'RJFF',
-                icao: 'RJFF',
-                iata: 'FUK',
-                name: 'Fukuoka / 福岡',
-                updated: '2016/04',
-                region: 'Asia',
+                id: 'VIDP', icao: 'VIDP', iata: 'DEL', name: 'Delhi /德里', updated: '2026/02', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+9' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'PAX GATE 53-58' },
-                ],
-                departure: [
-                    { note: '通常用 MORIO DEP' },
-                    { note: 'Initial FL160' },
-                ],
-                arrival: [
-                    { note: 'RWY16 通常很早下到 2000\'' },
-                    { note: 'RWY34 通常給 VISUAL' },
-                ]
-                }
-            },
-            {
-                id: 'RJGG',
-                icao: 'RJGG',
-                iata: 'NGO',
-                name: 'Nagoya / 名古屋',
-                updated: '2019/12',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+9' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '通常用 ISE DEP' },
-                    { note: 'Initial 7000ft' },
-                ],
-                arrival: [
-                    { note: 'L/G down 3000B' },
-                    { note: 'Final Flap 1500B' },
-                ],
-                hotel: {
-                    name: 'Comfort Hotel',
-                    address: '4 Chome-2-3 Centrair, Tokoname',
-                    phone: '+81 569-38-7211',
-                    notes: [
-                    '早餐 0630~1030',
-                    '一樓出口右轉有 7-11'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+5.5' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    ground: [
+                        { note: 'Clearance 要報 POB' },
+                    ],
+                    departure: [
+                        { note: 'RWY28 去 EUR 用 BUTOP RNAV' },
+                        { note: 'Initial FL60 / FREQ 118.825' },
+                        { note: '離場 7% 梯度，考慮 NADP1' },
+                    ],
+                    arrival: [
+                        { note: 'FL290 以下 SPD 270K' },
+                        { note: '記得填 Crew Landing Permit' },
+                    ],
+                    radio: [
+                        { label: 'South TOW', value: '125.85' },
+                        { label: 'South GND', value: '121.625' },
                     ]
                 }
+            },
+            {
+                id: 'VTBS', icao: 'VTBS', iata: 'BKK', name: 'Bangkok / 曼谷', updated: '2024/02', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+7' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: 'Clearance 要 fully READY' },
+                        { note: 'APU 僅能使用於關車後 10mins 及開車前 5mins' },
+                    ],
+                    departure: [
+                        { note: '通常離場都用 L 跑道' },
+                        { note: 'Initial 6000ft / FREQ 124.35 (or 122.35)' },
+                    ],
+                    arrival: [
+                        { note: '通常到場都用 R 跑道' },
+                    ],
+                    hotel: {
+                        name: 'Golden Tulip Sovereign Hotel',
+                        address: '92 Soi Saengcham, Bangkok',
+                        phone: '+66 2641-4777',
+                        food: [
+                            '早餐 $300'
+                        ],
+                        living: [
+                            '有游泳池、健身房'
+                        ],
+                        transport: [
+                            '捷運 Phra Ram 9 走路 12 分鐘'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0200',
+                            'ACM 入關跟泰籍組員走，給 GDx2'
+                        ]
+                    }
                 }
             },
             {
-                id: 'RKSI',
-                icao: 'RKSI',
-                iata: 'ICN',
-                name: 'Incheon / 仁川',
-                updated: '2020/02',
-                region: 'Asia',
+                id: 'VVNB', icao: 'VVNB', iata: 'HAN', name: 'Hanoi / 河內', updated: '2025/05', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+9' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'PDC 要在 TSAT-5 才能要' },
-                    { note: '通常 Follow the green' },
-                ],
-                departure: [
-                    { note: '通常用 15R/33L' },
-                    { note: 'Initial FL260' },
-                ],
-                arrival: [
-                    { note: '通常用 15L/33R' },
-                    { note: 'IDLE REV' },
-                ]
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+7' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '習慣用 11R/29L 離場' },
+                        { note: '離場 5000 / FREQ: 125.1' },
+                    ],
+                    arrival: [
+                        { note: '通常用 11L/29R，常常 Short cut' },
+                        { note: 'RWY 11L 沒有 CL' },
+                    ],
+                    hotel: {
+                        name: 'Movenpick Living West Hanoi',
+                        address: '21 Duy Tan, Cau Giay, Hanoi',
+                        phone: '+84 24 38 255 255',
+                        food: [
+                            '早餐 0600~1030',
+                            '出門右邊有 7-11'
+                        ],
+                        living: [
+                            '健身房、游泳池 9F (0600-2200)'
+                        ],
+                        immigration_departure: [
+                            'Pick up: ETD-3Hrs'
+                        ]
+                    }
                 }
             },
             {
-                id: 'ROAH',
-                icao: 'ROAH',
-                iata: 'OKA',
-                name: 'Naha / 那霸',
-                updated: '2018/07',
-                region: 'Asia',
+                id: 'VVTS', icao: 'VVTS', iata: 'SGN', name: 'Ho Chi Minh / 胡志明', updated: '2025/03', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+9' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                departure: [
-                    { note: '有 1000\' 高度限制，ACC/THR RED 用 700\'' },
-                    { note: 'Max SPD 200Kt BELOW 3000\'' },
-                ],
-                arrival: [
-                    { note: 'RWY18 只有 VOR 或 RNAV' },
-                    { note: 'RWY36 LOC 跟跑道是斜的' },
-                ]
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+7' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    departure: [
+                        { note: '習慣用 07R/25L 離場' },
+                        { note: 'Initial FL290, FREQ 125.5' },
+                    ],
+                    arrival: [
+                        { note: '習慣用 07L/25R 到場' },
+                        { note: 'RW25L/R 後會走 V 而不是 S' },
+                    ],
+                    hotel: {
+                        name: 'Eastin Grand Hotel Saigon',
+                        address: '253 Nguyen Van Troi Street',
+                        phone: '84 838 449 222',
+                        food: [
+                            '附近有便利商店 (冰箱不冷)',
+                            '左邊小路有河粉'
+                        ],
+                        transport: [
+                            '市場: Cho Ben Thanh'
+                        ],
+                        immigration_departure: [
+                            'PICK-UP = 1+30'
+                        ]
+                    }
                 }
             },
             {
-                id: 'RPLL',
-                icao: 'RPLL',
-                iata: 'MNL',
-                name: 'Manila / 馬尼拉',
-                updated: '2019/03',
-                region: 'Asia',
+                id: 'WIII', icao: 'WIII', iata: 'CGK', name: 'Jakarta / 雅加達', updated: '2025/03', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: 'TOW 常常給 RWY HDG 7000\'' },
-                    { note: '去 HKG 離場通常用 CAB_' },
-                ],
-                arrival: [
-                    { note: 'TMA SPD 250K' },
-                    { note: 'ILS 常常被干擾' },
-                ]
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+7' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    departure: [
+                        { note: 'CARGO 常用 07R 離場' },
+                        { note: '25L 離場 TOW 常給 RWY HDG' },
+                        { note: 'Initial FL280 / FREQ 127.9' },
+                    ],
+                    arrival: [
+                        { note: 'ILS 都沒有 DME' },
+                        { note: 'ILS 訊號很不好，要小心' },
+                    ],
+                    radio: [
+                        { label: 'GND North', value: '121.6' },
+                        { label: 'GND South', value: '121.75' },
+                    ],
+                    hotel: {
+                        name: 'Novotel Tangerang',
+                        address: 'Tangcity Superblock, Tangerang',
+                        phone: '+62 21 29679999',
+                        food: [
+                            'Executive Lounge 20F (早餐/下午茶)',
+                            'PL 早餐 0600-1000'
+                        ],
+                        living: [
+                            '健身房 24hrs',
+                            'Wifi: Novotel_Premier'
+                        ],
+                        immigration_departure: [
+                            '穆斯林齋戒月 2~4 月'
+                        ]
+                    }
                 }
             },
             {
-                id: 'VHHH',
-                icao: 'VHHH',
-                iata: 'HKG',
-                name: 'Hong Kong / 香港',
-                updated: '2025/02',
-                region: 'Asia',
+                id: 'WMKK', icao: 'WMKK', iata: 'KUL', name: 'Kuala Lumpur / 吉隆坡', updated: '2019/04', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'PDC 0730-0030LT' },
-                ],
-                departure: [
-                    { note: '5000ft / 122.0' },
-                    { note: '2300LT 後多用 RASSE3A (Noise)' },
-                ],
-                arrival: [
-                    { note: '進場有些點有 SPD LIMIT' },
-                    { note: '過 TOPUN 才可以上 APP Mode' },
-                ],
-                hotel: {
-                    name: 'REGAL HOTEL 富豪機場酒店',
-                    address: '9 Cheong Tat Road, HKIA',
-                    phone: '+852-22868888',
-                    notes: [
-                    '貨機過海關後去 Gate 523 搭接駁車',
-                    'WiFi 帳號房號 密碼 Last Name'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    ground: [
+                        { note: 'CGO RAMP 在 F01-03' },
+                    ],
+                    departure: [
+                        { note: '通常用 14R/32R 離場' },
+                        { note: 'Initial ALT 6000\'' },
+                        { note: 'FREQ 135.25 (pass 2000\' change)' },
+                    ],
+                    arrival: [
+                        { note: '下降速度 270K' },
+                        { note: '通常用 BOBOIS RNAV ARR ILS32L' },
+                    ],
+                    hotel: {
+                        name: 'Putrajaya Marriott Hotel',
+                        address: 'IOI Resort, 62502 Putrajaya',
+                        phone: '(603)89498888',
+                        food: [
+                            'VIP Lounge 12F (早餐 0600-0800)'
+                        ],
+                        transport: [
+                            '附近有 iOi City Mall (步行10分)'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0200',
+                            '入關要拿一張 GD'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'WMKP', icao: 'WMKP', iata: 'PEN', name: 'Penang / 檳城', updated: '2024/08', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    departure: [
+                        { note: '可能用 Departure VPG 或 RDR Vector' },
+                        { note: 'FL240, ASAP' },
+                        { note: 'DEP FREQ 125.925' },
+                    ],
+                    arrival: [
+                        { note: '下降速度 270K' },
+                        { note: '跑道沒有 CL' },
+                    ],
+                    hotel: {
+                        name: 'Hotel Jen',
+                        address: 'Magazine Rd., 10300 Penang',
+                        phone: '(604)2622622',
+                        food: [
+                            '16F 有 VIP Lounge (早餐/下午茶)',
+                            '右轉大排檔，多春茶室'
+                        ],
+                        living: [
+                            '4F 有泳池、健身房'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0150',
+                            '移民官 Counter 9 for crew',
+                            'GATE A3 密碼: 8989/3838'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'WSSS', icao: 'WSSS', iata: 'SIN', name: 'Singapore / 新加坡', updated: '2025/05', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    ground: [
+                        { note: 'Clearance 後 5 分鐘內後推' },
+                        { note: 'Taxi R/S SPD LMT 20K' },
+                    ],
+                    departure: [
+                        { note: '通常用 02C/20C' },
+                        { note: 'Initial 3000\', FREQ 120.3' },
+                        { note: 'DEP SPD 230K below 4000\'' },
+                    ],
+                    arrival: [
+                        { note: '通常用 02L/20R' },
+                    ],
+                    hotel: {
+                        name: 'Crowne Plaza at Singapore Changi Airport',
+                        address: '75 Airport Boulevard',
+                        phone: '+65-6823-5300',
+                        food: [
+                            'T3 B2 有 Food Court',
+                            '空橋連到 JEWEL L3'
+                        ],
+                        living: [
+                            'WiFi: SINCP',
+                            '健身房 3F 24hrs'
+                        ],
+                        immigration_departure: [
+                            'PICK UP TIME: DEP-0145'
+                        ]
+                    }
+                }
+            },
+            {
+                id: 'ZBAA', icao: 'ZBAA', iata: 'PEK', name: 'Beijing / 北京', updated: '2019/07', region: 'Asia',
+                sections: {
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '01-900m / FREQ 127.75' },
+                        { note: '加速收外型 3120ft，減推力 1650ft' },
+                    ],
+                    arrival: [
+                        { note: '能見度報的比實際高' },
+                        { note: '通常停 510' },
                     ]
                 }
-                }
             },
             {
-                id: 'VABB',
-                icao: 'VABB',
-                iata: 'BOM',
-                name: 'Mumbai / 孟買',
-                updated: '2022/07',
-                region: 'Asia',
+                id: 'ZGGG', icao: 'ZGGG', iata: 'CAN', name: 'Guangzhou / 廣州', updated: '2024/04', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+5.5' },
-                    { label: 'Procedure', value: 'FCOMP / NADP1' },
-                ],
-                ground: [
-                    { note: 'Taxi SPD < 15Kts' },
-                    { note: 'DCL 提前 20 分鐘' },
-                ],
-                departure: [
-                    { note: '通常用 09/27' },
-                    { note: 'FL80 通過 800ft FREQ 127.9' },
-                ],
-                arrival: [
-                    { note: 'FL150 以下 SPD 220K' },
-                    { note: '冬天能見度差，多帶油' },
-                ]
-                }
-            },
-            {
-                id: 'VIDP',
-                icao: 'VIDP',
-                iata: 'DEL',
-                name: 'Delhi / 德里',
-                updated: '2026/02',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+5.5' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'Clearance 要報 POB' },
-                ],
-                departure: [
-                    { note: 'RWY28 去 EUR 用 BUTOP RNAV' },
-                    { note: '離場 7% 梯度，考慮 NADP1' },
-                ],
-                arrival: [
-                    { note: 'FL290 以下 SPD 270K' },
-                    { note: '記得填 Crew Landing Permit' },
-                ]
-                }
-            },
-            {
-                id: 'VTBS',
-                icao: 'VTBS',
-                iata: 'BKK',
-                name: 'Bangkok / 曼谷',
-                updated: '2024/02',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+7' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: 'Clearance 要 fully READY' },
-                    { note: 'APU 僅能使用於關車後 10mins 及開車前 5mins' },
-                ],
-                departure: [
-                    { note: '通常離場都用 L 跑道' },
-                ],
-                arrival: [
-                    { note: '通常到場都用 R 跑道' },
-                ],
-                hotel: {
-                    name: 'Golden Tulip Sovereign Hotel',
-                    address: '92 Soi Saengcham, Bangkok',
-                    phone: '+66 2641-4777',
-                    notes: [
-                    '早餐 $300',
-                    'PICK UP TIME: DEP-0200',
-                    '捷運 Phra Ram 9 走路 12 分鐘'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'NADP', value: 'NADP1' },
+                        { label: 'EOP', value: '01/02' },
+                    ],
+                    ground: [
+                        { note: 'TAXI 會給 ROUTE CODE' },
+                    ],
+                    departure: [
+                        { note: '通常用 RWY 01/19 離場: VIBO1B' },
+                        { note: '離場 initial RWY01/19 通常是 900m 或是 RWY02L/20R 1200m' },
+                        { note: 'FREQ 119.7 ASAP' },
+                        { note: '在 SIERA 前 3 mins 要向 HKG 報到' },
+                    ],
+                    arrival: [
+                        { note: '常常會給 L/R of Track' },
+                        { note: '常常給 Step Down，但是帶到五邊很容易高' },
+                        { note: '通常 OVGOT 4500m (14800ft)' },
+                        { note: 'PAX 通常會給 148~158 附近，在 L11 轉進去會有 Follow Me Car' },
+                    ],
+                    radio: [
+                        { label: 'TPE-CAN', value: '126.7 / 129.1 // 128.35 / 125.35 // 珠海 120.35 // 廣州 121.05' },
+                        { label: 'CAN-TPE', value: '119.7 / 126.35 / 120.4 // HKG 127.55' },
+                    ],
+                    remarks: [
+                        { note: '時段 0600-1000L 有流控，貨機不可以後推' },
+                        { note: '機外檢查要到空橋中間有電梯的地方才有密碼的門，密碼是 1234V' }
                     ]
                 }
-                }
             },
             {
-                id: 'VVNB',
-                icao: 'VVNB',
-                iata: 'HAN',
-                name: 'Hanoi / 河內',
-                updated: '2025/05',
-                region: 'Asia',
+                id: 'ZGSZ', icao: 'ZGSZ', iata: 'SZX', name: 'Shenzhen / 深圳', updated: '2024/06', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+7' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '習慣用 11R/29L 離場' },
-                    { note: '離場 5000 / FREQ: 125.1' },
-                ],
-                arrival: [
-                    { note: '通常用 11L/29R，常常 Short cut' },
-                    { note: 'RWY 11L 沒有 CL' },
-                ],
-                hotel: {
-                    name: 'Movenpick Living West Hanoi',
-                    address: '21 Duy Tan, Cau Giay, Hanoi',
-                    phone: '+84 24 38 255 255',
-                    notes: [
-                    '早餐 0600~1030',
-                    '出門右邊有 7-11',
-                    'Pick up: ETD-3Hrs'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    ground: [
+                        { note: '後推指示顏色翼尖朝向塔台' },
+                    ],
+                    departure: [
+                        { note: '通常用 15/33 OVG9WD/YD' },
+                        { note: 'Initial 1200m' },
+                        { note: 'FREQ 120.35 or 124.4' },
+                    ],
+                    arrival: [
+                        { note: '貨機通常停 61 或 107 Remote' },
+                    ],
+                    remarks: [
+                        { note: '地面航管 Delay 超過半小時是正常現象' }
                     ]
                 }
-                }
             },
             {
-                id: 'VVTS',
-                icao: 'VVTS',
-                iata: 'SGN',
-                name: 'Ho Chi Minh / 胡志明',
-                updated: '2025/03',
-                region: 'Asia',
+                id: 'ZSAM', icao: 'ZSAM', iata: 'XMN', name: 'Xiamen / 廈門', updated: '2025/08', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+7' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                departure: [
-                    { note: '習慣用 07R/25L 離場' },
-                    { note: 'Initial FL290, FREQ 125.5' },
-                ],
-                arrival: [
-                    { note: '習慣用 07L/25R 到場' },
-                    { note: 'RW25L/R 後會走 V 而不是 S' },
-                ],
-                hotel: {
-                    name: 'Eastin Grand Hotel Saigon',
-                    address: '253 Nguyen Van Troi Street',
-                    phone: '84 838 449 222',
-                    notes: [
-                    '附近有便利商店 (冰箱不冷)',
-                    'PICK-UP = 1+30'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '離場高度 900m(3000ft) / 121.35 ASAP' },
+                    ],
+                    arrival: [
+                        { note: 'RWY 05 用 TEB91A' },
                     ]
                 }
-                }
             },
             {
-                id: 'WIII',
-                icao: 'WIII',
-                iata: 'CGK',
-                name: 'Jakarta / 雅加達',
-                updated: '2025/03',
-                region: 'Asia',
+                id: 'ZSNJ', icao: 'ZSNJ', iata: 'NKG', name: 'Nanjing / 南京', updated: '2019/05', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+7' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                departure: [
-                    { note: 'CARGO 常用 07R 離場' },
-                    { note: '25L 離場 TOW 常給 RWY HDG' },
-                ],
-                arrival: [
-                    { note: 'ILS 都沒有 DME' },
-                    { note: 'ILS 訊號很不好，要小心' },
-                ],
-                hotel: {
-                    name: 'Novotel Tangerang',
-                    address: 'Tangcity Superblock, Tangerang',
-                    phone: '+62 21 29679999',
-                    notes: [
-                    'Executive Lounge 20F (早餐/下午茶)',
-                    '健身房 24hrs',
-                    '穆斯林齋戒月 2~4 月'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'NADP', value: 'NADP1' },
+                    ],
+                    departure: [
+                        { note: '通常用 06/24 CJ61/44X' },
+                        { note: 'Initial 900M / FREQ 119.25' },
+                    ],
+                    arrival: [
+                        { note: 'MISS APP FMC 沒有 HOLDing 要自己做' },
                     ]
                 }
-                }
             },
             {
-                id: 'WMKK',
-                icao: 'WMKK',
-                iata: 'KUL',
-                name: 'Kuala Lumpur / 吉隆坡',
-                updated: '2019/04',
-                region: 'Asia',
+                id: 'ZSPD', icao: 'ZSPD', iata: 'PVG', name: 'Shanghai / 上海', updated: '2022/03', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'CGO RAMP 在 F01-03' },
-                ],
-                departure: [
-                    { note: '通常用 14R/32R 離場' },
-                    { note: 'Initial ALT 6000\'' },
-                ],
-                arrival: [
-                    { note: '下降速度 270K' },
-                    { note: '通常用 BOBOIS RNAV ARR ILS32L' },
-                ],
-                hotel: {
-                    name: 'Putrajaya Marriott Hotel',
-                    address: 'IOI Resort, 62502 Putrajaya',
-                    phone: '(603)89498888',
-                    notes: [
-                    'VIP Lounge 12F',
-                    'PICK UP TIME: DEP-0200',
-                    '附近有 iOi City Mall'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                    ],
+                    departure: [
+                        { note: '通常用 17L/35R' },
+                        { note: 'Initial 900m / 125.4 ASAP' },
+                    ],
+                    arrival: [
+                        { note: '貨機通常給西跑道 17R/35L' },
+                        { note: 'CGO 停 CGO3' },
                     ]
                 }
-                }
             },
             {
-                id: 'WMKP',
-                icao: 'WMKP',
-                iata: 'PEN',
-                name: 'Penang / 檳城',
-                updated: '2024/08',
-                region: 'Asia',
+                id: 'ZUCK', icao: 'ZUCK', iata: 'CKG', name: 'Chongqing / 重慶', updated: '2025/08', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                departure: [
-                    { note: '可能用 Departure VPG 或 RDR Vector' },
-                    { note: 'FL240, ASAP' },
-                ],
-                arrival: [
-                    { note: '下降速度 270K' },
-                    { note: '跑道沒有 CL' },
-                ],
-                hotel: {
-                    name: 'Hotel Jen',
-                    address: 'Magazine Rd., 10300 Penang',
-                    phone: '(604)2622622',
-                    notes: [
-                    '16F 有 VIP Lounge',
-                    'PICK UP TIME: DEP-0150',
-                    '右轉大排檔'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                        { label: 'EOP', value: 'Straight Out' },
+                        { label: 'DCL', value: 'Available' },
+                    ],
+                    ground: [
+                        { note: '貨機通常停在 North Cargo Ramp' },
+                        { note: '貨機坪的停機線沒有 Leading line' },
+                    ],
+                    departure: [
+                        { note: '通常用 02L/20R 跑道離場' },
+                        { note: '半夜可能會用 02R/20L 跑道離場' },
+                        { note: 'Clearance 通常會給 1500m(4900ft) APP 125.2 需報知起飛跑道' },
+                        { note: '加速高度依 OPT 指示' },
+                    ],
+                    arrival: [
+                        { note: '通常用 02R/20L 或 03/21 跑道進場' },
+                        { note: 'QJC1/2/3J 或是 QJC8/9K 都有可能' },
+                        { note: 'QJG SPD 250' },
+                        { note: '塔台通常會指示脫離方向，如果沒有通常是向貨機坪方向脫離' },
+                    ],
+                    radio: [
+                        { label: 'TPE-CKG', value: '129.1 // 128.35 / 125.35' },
+                        { label: 'CKG-TPE', value: '125.2 / 132.6 // 132.85' },
+                    ],
+                    remarks: [
+                        { note: '標高：1364ft' }
                     ]
                 }
-                }
             },
             {
-                id: 'WSSS',
-                icao: 'WSSS',
-                iata: 'SIN',
-                name: 'Singapore / 新加坡',
-                updated: '2025/05',
-                region: 'Asia',
+                id: 'ZUUU', icao: 'ZUUU', iata: 'CTU', name: 'Chengdu / 成都', updated: '2015/09', region: 'Asia',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'Clearance 後 5 分鐘內後推' },
-                    { note: 'Taxi R/S SPD LMT 20K' },
-                ],
-                departure: [
-                    { note: '通常用 02C/20C' },
-                    { note: 'DEP SPD 230K below 4000\'' },
-                ],
-                arrival: [
-                    { note: '通常用 02L/20R' },
-                ],
-                hotel: {
-                    name: 'Crowne Plaza at Singapore Changi Airport',
-                    address: '75 Airport Boulevard',
-                    phone: '+65-6823-5300',
-                    notes: [
-                    '飯店連接 Terminal 3',
-                    'PICK UP TIME: DEP-0145',
-                    'WiFi: SINCP'
+                    general: [
+                        { label: 'Time Zone', value: 'UTC+8' },
+                        { label: 'Procedure', value: 'FCOMP' },
+                        { label: 'EOP', value: 'Straight Out' },
+                        { label: 'PDC', value: 'Available (需覆誦)' },
+                    ],
+                    ground: [
+                        { note: 'PAX 停在 106' },
+                        { note: '後推跟開車可能會分開給' },
+                    ],
+                    departure: [
+                        { note: '通常用 02L/20R 離場' },
+                        { note: '通常 Initial ALT 1800M' },
+                        { note: 'DEP FREQ: 127.7' },
+                    ],
+                    arrival: [
+                        { note: '通常用 02R/20L 進場' },
+                        { note: 'ARR. FMC 只有 Z 的進場' },
+                        { note: '02R 會用 FJC02A TRANS D204U' },
+                        { note: '20跑道會問 ONIKI 的 ETA，但是在 FMC 上它叫 D156Q' },
+                        { note: '02R 跑道落地後會要在 HP8 報告' },
+                    ],
+                    radio: [
+                        { label: 'Guangzhou', value: '128.35 / 128.3 / 125.35 / 120.95' },
+                        { label: 'Guiyang', value: '132.85 / 128.15' },
+                        { label: 'Chengdu', value: '118.95' },
+                    ],
+                    remarks: [
+                        { note: 'Trans Level FMC 常常沒有預設' }
                     ]
                 }
-                }
             },
             {
-                id: 'ZBAA',
-                icao: 'ZBAA',
-                iata: 'PEK',
-                name: 'Beijing / 北京',
-                updated: '2019/07',
-                region: 'Asia',
+                id: 'DEMO', icao: 'DEMO', iata: 'DMO', name: 'Demo Airport', updated: '2014/09', region: 'Other',
                 sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '01-900m / FREQ 127.75' },
-                    { note: '加速收外型 3120ft，減推力 1650ft' },
-                ],
-                arrival: [
-                    { note: '能見度報的比實際高' },
-                    { note: '通常停 510' },
-                ]
-                }
-            },
-            {
-                id: 'ZGGG',
-                icao: 'ZGGG',
-                iata: 'CAN',
-                name: 'Guangzhou / 廣州',
-                updated: '2024/04',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'NADP', value: 'NADP1' },
-                    { label: 'EOP', value: '01/02' },
-                ],
-                ground: [
-                    { note: 'TAXI 會給 ROUTE CODE' },
-                ],
-                departure: [
-                    { note: '通常用 RWY 01/19 離場: VIBO1B' },
-                    { note: 'FREQ 119.7 ASAP' },
-                ],
-                arrival: [
-                    { note: '通常 OVGOT 4500m (14800ft)' },
-                    { note: 'PAX 停 148~158，有 Follow Me Car' },
-                ],
-                remarks: [
-                    { note: '時段 0600-1000L 有流控，貨機不可以後推' },
-                    { note: '機外檢查門密碼 1234V' }
-                ]
-                }
-            },
-            {
-                id: 'ZGSZ',
-                icao: 'ZGSZ',
-                iata: 'SZX',
-                name: 'Shenzhen / 深圳',
-                updated: '2024/06',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                ground: [
-                    { note: '後推指示顏色翼尖朝向塔台' },
-                ],
-                departure: [
-                    { note: '通常用 15/33 OVG9WD/YD' },
-                    { note: 'Initial 通常是 1200m' },
-                ],
-                arrival: [
-                    { note: '貨機通常停 61 或 107 Remote' },
-                ],
-                remarks: [
-                    { note: '地面航管 Delay 超過半小時是正常現象' }
-                ]
-                }
-            },
-            {
-                id: 'ZSAM',
-                icao: 'ZSAM',
-                iata: 'XMN',
-                name: 'Xiamen / 廈門',
-                updated: '2025/08',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '離場高度 900m(3000ft) / 121.35 ASAP' },
-                ],
-                arrival: [
-                    { note: 'RWY 05 用 TEB91A' },
-                ]
-                }
-            },
-            {
-                id: 'ZSNJ',
-                icao: 'ZSNJ',
-                iata: 'NKG',
-                name: 'Nanjing / 南京',
-                updated: '2019/05',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'NADP', value: 'NADP1' },
-                ],
-                departure: [
-                    { note: '通常用 06/24 CJ61/44X' },
-                    { note: 'Initial 900M' },
-                ],
-                arrival: [
-                    { note: 'MISS APP FMC 沒有 HOLDing 要自己做' },
-                ]
-                }
-            },
-            {
-                id: 'ZSPD',
-                icao: 'ZSPD',
-                iata: 'PVG',
-                name: 'Shanghai / 上海',
-                updated: '2022/03',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                departure: [
-                    { note: '通常用 17L/35R' },
-                    { note: 'Initial 900m / 125.4 ASAP' },
-                ],
-                arrival: [
-                    { note: '貨機通常給西跑道 17R/35L' },
-                    { note: 'CGO 停 CGO3' },
-                ]
-                }
-            },
-            {
-                id: 'ZUCK',
-                icao: 'ZUCK',
-                iata: 'CKG',
-                name: 'Chongqing / 重慶',
-                updated: '2025/08',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: '貨機停 North Cargo Ramp' },
-                    { note: '貨機坪沒有 Leading line' },
-                ],
-                departure: [
-                    { note: 'Clearance 1500m / 125.2' },
-                    { note: '加速高度依 OPT 指示' },
-                ],
-                arrival: [
-                    { note: 'QJG SPD 250' },
-                    { note: '塔台通常會指示脫離方向' },
-                ]
-                }
-            },
-            {
-                id: 'ZUUU',
-                icao: 'ZUUU',
-                iata: 'CTU',
-                name: 'Chengdu / 成都',
-                updated: '2015/09',
-                region: 'Asia',
-                sections: {
-                general: [
-                    { label: 'Time Zone', value: 'UTC+8' },
-                    { label: 'Procedure', value: 'FCOMP' },
-                ],
-                ground: [
-                    { note: 'PAX 停在 106' },
-                ],
-                departure: [
-                    { note: '通常用 02L/20R' },
-                    { note: 'Initial 1800M / 127.7' },
-                ],
-                arrival: [
-                    { note: 'ARR FMC 只有 Z 的進場' },
-                    { note: '02R 落地後要在 HP8 報告' },
-                ],
-                remarks: [
-                    { note: 'Trans Level FMC 常常沒有預設' }
-                ]
-                }
-            },
-            {
-                id: 'DEMO',
-                icao: 'DEMO',
-                iata: 'DMO',
-                name: 'Demo Airport',
-                updated: '2014/09',
-                region: 'Other',
-                sections: {
-                general: [{ label: 'Note', value: 'This is a demo entry' }]
+                    general: [{ label: 'Note', value: 'This is a demo entry' }]
                 }
             }
         ];
@@ -1676,35 +1782,81 @@
             </ul>
         );
 
+        // Enhanced Hotel Card Component to handle new lifestyle data
         const HotelCard = ({ hotel }) => (
-            <div className="space-y-4">
-                <div className="pb-3 border-b border-slate-100">
-                    <h4 className="font-bold text-slate-900 text-lg mb-1">{hotel.name}</h4>
-                    <div className="flex items-start gap-2 text-slate-500 text-sm mb-1">
-                        <Icons.MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <div className="space-y-6">
+                <div className="pb-4 border-b border-slate-200">
+                    <h4 className="font-bold text-slate-900 text-xl mb-2">{hotel.name}</h4>
+                    <div className="flex items-start gap-2 text-slate-600 text-sm mb-2">
+                        <Icons.MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-blue-500" />
                         <span>{hotel.address}</span>
                     </div>
-                    <div className="flex items-center gap-2 text-slate-500 text-sm">
-                        <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">{hotel.phone}</span>
+                    <div className="flex items-center gap-2 text-slate-600 text-sm">
+                        <span className="font-mono bg-slate-100 px-3 py-1 rounded text-slate-700 font-bold border border-slate-200">{hotel.phone}</span>
                     </div>
                 </div>
                 
-                <div className="space-y-2">
-                    {hotel.notes.map((note, idx) => {
-                        let Icon = Icons.Info;
-                        if (note.toLowerCase().includes('food') || note.includes('早餐') || note.includes('餐廳')) Icon = Icons.Utensils;
-                        else if (note.toLowerCase().includes('wifi') || note.includes('網路')) Icon = Icons.Wifi;
-                        else if (note.toLowerCase().includes('gym') || note.includes('健身')) Icon = Icons.Dumbbell;
-                        else if (note.toLowerCase().includes('pick up') || note.includes('接車')) Icon = Icons.Bus;
+                {/* Food Section */}
+                {hotel.food && (
+                    <div className="space-y-2">
+                        <h5 className="font-bold text-slate-700 text-sm flex items-center gap-2">
+                            <Icons.Utensils className="w-4 h-4 text-orange-500" /> 餐飲 / Food
+                        </h5>
+                        <ul className="pl-6 list-disc list-outside text-sm text-slate-600 space-y-1 marker:text-orange-300">
+                            {hotel.food.map((note, i) => <li key={i}>{note}</li>)}
+                        </ul>
+                    </div>
+                )}
 
-                        return (
-                            <div key={idx} className="flex gap-3 text-sm text-slate-700">
-                                <Icon className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
-                                <span>{note}</span>
-                            </div>
-                        );
-                    })}
-                </div>
+                {/* Living Section */}
+                {hotel.living && (
+                    <div className="space-y-2">
+                        <h5 className="font-bold text-slate-700 text-sm flex items-center gap-2">
+                            <Icons.Wifi className="w-4 h-4 text-indigo-500" /> 住宿與設施 / Living
+                        </h5>
+                        <ul className="pl-6 list-disc list-outside text-sm text-slate-600 space-y-1 marker:text-indigo-300">
+                            {hotel.living.map((note, i) => <li key={i}>{note}</li>)}
+                        </ul>
+                    </div>
+                )}
+
+                {/* Transport Section */}
+                {hotel.transport && (
+                    <div className="space-y-2">
+                        <h5 className="font-bold text-slate-700 text-sm flex items-center gap-2">
+                            <Icons.Bus className="w-4 h-4 text-green-500" /> 交通與接駁 / Transport
+                        </h5>
+                        <ul className="pl-6 list-disc list-outside text-sm text-slate-600 space-y-1 marker:text-green-300">
+                            {hotel.transport.map((note, i) => <li key={i}>{note}</li>)}
+                        </ul>
+                    </div>
+                )}
+
+                {/* Immigration Section */}
+                {hotel.immigration_departure && (
+                    <div className="space-y-2">
+                        <h5 className="font-bold text-slate-700 text-sm flex items-center gap-2">
+                            <Icons.Luggage className="w-4 h-4 text-red-500" /> 入出境與離場 / DEP & Immigration
+                        </h5>
+                        <ul className="pl-6 list-disc list-outside text-sm text-slate-600 space-y-1 marker:text-red-300">
+                            {hotel.immigration_departure.map((note, i) => <li key={i}>{note}</li>)}
+                        </ul>
+                    </div>
+                )}
+
+                {/* Legacy Notes Fallback */}
+                {hotel.notes && (
+                    <div className="pt-2 border-t border-slate-100">
+                        <ul className="space-y-2">
+                            {hotel.notes.map((note, idx) => (
+                                <li key={idx} className="flex gap-2 text-sm text-slate-500 italic">
+                                    <Icons.Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
+                                    <span>{note}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </div>
         );
 
@@ -1861,7 +2013,10 @@
                                 <Icons.Globe className="w-3 h-3" />
                                 <span>Built by AI Prompt Architect</span>
                             </div>
-                            <span className="opacity-50">v2026.2 • Offline Ready</span>
+                            <div className="flex flex-col gap-0.5 opacity-50">
+                                <span>Version: v2026.7 (Full Audit)</span>
+                                <span>Last Updated: 2026/02/15</span>
+                            </div>
                         </div>
                     </aside>
 
@@ -1891,6 +2046,7 @@
 
                                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                                     
+                                    {/* Left Column (General & Ground) */}
                                     <div className="lg:col-span-4 space-y-6">
                                         {activeAirport.sections.general && (
                                             <SectionCard title="General / 一般資訊" icon={Icons.Info}>
@@ -1909,6 +2065,7 @@
                                         )}
                                     </div>
 
+                                    {/* Right Column (Flight Ops & Lifestyle) */}
                                     <div className="lg:col-span-8 space-y-6">
                                         
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1929,7 +2086,7 @@
                                             <SectionCard title="Radio / 無線電" icon={Icons.Radio}>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                                                 {activeAirport.sections.radio.map((item, i) => (
-                                                    <div key={i} className="bg-slate-50 p-3 rounded-lg border border-slate-100 flex flex-col hover:border-blue-200 transition-colors">
+                                                    <div key={i} className="bg-white p-3 rounded-lg border border-slate-100 shadow-sm flex flex-col hover:border-blue-200 transition-colors">
                                                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">{item.label}</span>
                                                         <span className="font-mono text-lg font-bold text-slate-800 truncate" title={item.value}>{item.value}</span>
                                                     </div>
@@ -1944,8 +2101,9 @@
                                             </SectionCard>
                                         )}
 
+                                        {/* Updated Hotel Card Design */}
                                         {activeAirport.sections.hotel && (
-                                            <SectionCard title="Crew Hotel / 住宿與生活" icon={Icons.Hotel} className="bg-indigo-50/30 border-indigo-100">
+                                            <SectionCard title="Lifestyle / 組員生活指引" icon={Icons.Hotel} className="bg-indigo-50/40 border-indigo-100">
                                                 <HotelCard hotel={activeAirport.sections.hotel} />
                                             </SectionCard>
                                         )}
