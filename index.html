@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova's Airport Guide 2026</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        /* Custom Scrollbar for Webkit */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+        body {
+            overscroll-behavior-y: none; /* Prevent pull-to-refresh on mobile */
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans overflow-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo } = React;
+
+        // --- ICONS (Embedded SVGs to avoid dependencies) ---
+        const Icons = {
+            Plane: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M2 22h20"/><path d="M20.498 15.418 9.68 7.514 6 9.643 3 12.643l.514-4.857 6-4.286-.943-2.571a1.5 1.5 0 0 1 2.786-1.072l4 10.358Z"/><path d="m15.68 15.643 3.818 3.818a1.5 1.5 0 0 0 2.122 0v0a1.5 1.5 0 0 0 0-2.122l-3.818-3.818"/></svg>,
+            Radio: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></svg>,
+            MapPin: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>,
+            Hotel: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M10 22v-6.57"/><path d="M12 11h.01"/><path d="M12 7h.01"/><path d="M14 15.43V22"/><path d="M15 16a5 5 0 0 0-6 0"/><path d="M16 11h.01"/><path d="M16 7h.01"/><path d="M8 11h.01"/><path d="M8 7h.01"/><rect x="4" y="2" width="16" height="20" rx="2"/></svg>,
+            Info: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            Search: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+            Menu: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            X: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 6 6 18"/><path d="m6 6 18 18"/></svg>,
+            ArrowUpRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>,
+            ArrowDownRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m7 7 10 10"/><path d="M17 7v10H7"/></svg>,
+            Anchor: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="5" r="3"/><line x1="12" x2="12" y1="22" y2="8"/><path d="M5 12H2a10 10 0 0 0 20 0h-3"/></svg>,
+            Clock: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>,
+            FileText: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>,
+            Utensils: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>,
+            Wifi: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12.85 14a5 5 0 0 0-1.7 0"/><path d="M17.9 9A12 12 0 0 0 6 9"/><path d="M22.9 4A17.1 17.1 0 0 0 1 4"/><path d="M12 20h.01"/></svg>,
+            Dumbbell: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>,
+            Bus: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="17" cy="18" r="2"/></svg>,
+            Globe: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>,
+            AlertTriangle: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>,
+            ChevronDown: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m6 9 6 6 6-6"/></svg>,
+            ChevronRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m9 18 6-6-6-6"/></svg>,
+        };
+
+        // --- DATA STRUCTURE (Complete Index from PDF) ---
+        const AIRPORTS_DATA = [
+            // --- ENROUTE / GENERAL ---
+            {
+                id: 'EAST',
+                icao: 'EAST',
+                iata: 'E-B',
+                name: 'Eastbound / 東線航路',
+                updated: '2019/07',
+                region: 'Enroute',
+                sections: {
+                general: [
+                    { label: '備降場 RCKH', value: 'Suitable 09: 640\'/2150m' },
+                    { label: '備降場 RCKH', value: 'Suitable 27: 830\'/3700m' },
+                    { label: 'CI-019/020', value: 'N70°W80°~W130° 自動換 TRU HEADING' },
+                    { label: 'EVA COMPANY', value: '131.8' },
+                ],
+                departure: [
+                    { note: 'TPE-JPN (FUK): MOLKA 127.5 / MELEN 135.3 / MIDAI 133.3' },
+                    { note: 'TPE-JPN (TKO): IMPAL 133.5 / OTOWA 125.9 / SYOYU 133.6' },
+                ],
+                radio: [
+                    { label: 'RCTP HF', value: '8.903 / 6.532 / 13.300' },
+                    { label: 'TOKYO', value: '118.9 / 133.6' },
+                    { label: 'SAPPORO', value: '124.5 (ALICE)' },
+                    { label: 'NAHA', value: '123.9' },
+                    { label: 'YVR CNTR', value: '134.6 (經蘇俄)' },
+                    { label: 'ANC CNTR', value: '119.1 (PTZGR RDR Contact)' },
+                ],
+                remarks: [
+                    { note: '走 Track 進 OAK 交管通常用 134.15。' },
+                    { note: '回 TPE 走北邊通常在日本 E144/E146 換 FREQ。' },
+                    { note: 'TPE 往 ANC 會在 PTZGR 時 RDR Contact，要換 119.1，CPDLC 之前不會講。' },
+                    { note: '東向回 ANC 通常會在 W139 換 FREQ。' },
+                    { note: '禁航區：TAKESHIMA ISLAND (N3714E13152) 12NM 半徑，FIX TENAS 158/28。' },
+                ]
+                }
+            },
+            {
+                id: 'WEST',
+                icao: 'WEST',
+                iata: 'W-B',
+                name: 'Westbound / 西線航路',
+                updated: '2025/09',
+                region: 'Enroute',
+                sections: {
+                general: [
+                    { label: 'KABUL FIR', value: '無 ATS / Min FL330' },
+                    { label: 'KABUL Broadcast', value: '125.2 (10 mins before entry)' },
+                    { label: 'ACARS WXR', value: '[RCTP RCKH ROAH-SA]' },
+                ],
+                radio: [
+                    { label: 'DHAKA', value: '125.7 (提早10分 ESDOT)' },
+                    { label: 'KOLKATA', value: '120.575 (TEBOV-10) / 125.9' },
+                    { label: 'DELHI', value: '119.7 (Alpha Control)' },
+                    { label: 'KARACHI', value: '123.16 (提早15分)' },
+                    { label: 'LAHORE', value: '124.1 / 127.5 (提早15分)' },
+                    { label: 'TEHRAN', value: '127.8 / 135.1 (提早10分 Air Defense)' },
+                    { label: 'BAHRAIN', value: '127.525 (提早5分)' },
+                    { label: 'JEDDAH', value: '119.45 (提早5分)' },
+                ],
+                remarks: [
+                    { note: 'KABUL FIR: 進 10 分鐘前廣播 Call Sign, FL, Route, Position, Estimate.' },
+                    { note: 'ANKARA-NICOSIA: From VESAR 提早 10 分鐘叫 126.3。' },
+                    { note: 'DAMASCUS: 提早 5 分鐘叫 121.3。' },
+                    { note: 'Non-RVSM 空域: KABUL, TURKMENABAT, TURKMENBASH, ASHGABAT。' },
+                    { note: 'Westbound 走南邊 (L301) 過 RINDA 很難叫 KOLKATA，可 LOGON VECF。' },
+                ]
+                }
+            },
+            // --- NORTH AMERICA ---
+            {
+                id: 'CYVR',
+                icao: 'CYVR',
+                iata: 'YVR',
+                name: 'Vancouver / 溫哥華',
+                updated: '2016/12',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                    { label: 'EOP', value: 'Straight Out' },
+                    { label: 'PDC', value: 'Available' },
+                ],
+                ground: [
+                    { note: 'PAX Gate D65' },
+                    { note: 'CODE ROUTE 通常是 JA' },
+                    { note: 'PDC READ BACK 通常有 IDENT CODE' },
+                ],
+                departure: [
+                    { note: '通常用 08R/26L' },
+                    { note: 'Initial 7000\', PASS 1500\' 換 DEP FREQ' },
+                    { note: 'RWY08R BTN 2300-0600L follow SID to 2000\'' },
+                ],
+                arrival: [
+                    { note: '通常用 08L/26R' },
+                    { note: '正常情況用 IDEL REVERSE' },
+                ],
+                radio: [
+                    { label: 'YVR CNTR', value: '134.6' },
+                    { label: 'DE-ICE', value: '129.95' },
+                ],
+                hotel: {
+                    name: 'Sheraton Vancouver Airport Hotel',
+                    address: '7551 Westminster Highway Richmond, B.C. V6X 1A3',
+                    phone: '604-273-7878',
+                    notes: [
+                    '網路 login 用房號及 last name，不用付費',
+                    '有微波爐、熱水壺',
+                    '健身房在 West Tower 1樓 (24hrs)',
+                    'PICK UP TIME DEP-0145'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KATL',
+                icao: 'KATL',
+                iata: 'ATL',
+                name: 'Atlanta / 亞特蘭大',
+                updated: '2023/04',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                    { label: 'EOP', value: 'Straight Out' },
+                ],
+                ground: [
+                    { note: '停在 South Cargo Ramp (Bay 7/8)' },
+                    { note: 'Taxi SPD 最大 15mph (13kts)' },
+                ],
+                departure: [
+                    { note: '通常用 09L/27R 離場，10,000ft / 125.65' },
+                    { note: 'Tower Clear for takeoff 會加 RNAV to 第一個航點' },
+                ],
+                arrival: [
+                    { note: '通常用 09R/27L 或 10/28 進場' },
+                    { note: '通常會高進場' },
+                    { note: '即使報 WIND CALM，進場還是會很 GUSTY' },
+                ],
+                hotel: {
+                    name: 'Drury Inn & Suites',
+                    address: '1270 Virginia Ave. Atlanta, GA 30344',
+                    phone: '404-761-4900',
+                    notes: [
+                    '有早餐 0600~0930',
+                    'Happy Hour 1700~1900',
+                    'PICK UP TIME: DEP-0130'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KDFW',
+                icao: 'KDFW',
+                iata: 'DFW',
+                name: 'Dallas / 達拉斯',
+                updated: '2025/03',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                    { label: 'Procedure', value: 'FCOMP / NADP1' },
+                    { label: 'EOP', value: 'Straight Out' },
+                ],
+                ground: [
+                    { note: '停機在 West Cargo Ramp (WK進去)' },
+                    { note: 'Ramp 是 Uncontrolled Area' },
+                ],
+                departure: [
+                    { note: '通常用 FCOMP，18L/36R 離場' },
+                    { note: '離場 10000ft / FREQ North 125.125 South 126.475' },
+                ],
+                arrival: [
+                    { note: '通常用 18R/36L 落地' },
+                    { note: '很常帶高進場' },
+                ],
+                hotel: {
+                    name: 'SpringHill Suites by Marriott',
+                    address: '2240 W. Grapevine Mills Circle, Grapevine TX 76051',
+                    phone: '972-724-5500',
+                    notes: [
+                    '旁邊有 Mall',
+                    '早餐平日 0630~1000',
+                    'Happy Hour 1800~1930',
+                    'PICK UP TIME: DEP-0200'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KIAH',
+                icao: 'KIAH',
+                iata: 'IAH',
+                name: 'Houston / 休士頓',
+                updated: '2016/08',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'CARGO 停在 CB2 (EASTERN CARGO)' },
+                ],
+                departure: [
+                    { note: '通常用 15L 離場，Initial 4000\'' },
+                    { note: 'RWY15L 離場後通常是右轉超過 180°' },
+                ],
+                arrival: [
+                    { note: '通常用 08R/26L 或 09/27 進場' },
+                    { note: 'FMC DB 沒有 ILS 15L' },
+                ]
+                }
+            },
+            {
+                id: 'KJFK',
+                icao: 'KJFK',
+                iata: 'JFK',
+                name: 'New York / 紐約',
+                updated: '2022/04',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                    { label: 'EOP', value: '31L/R' },
+                ],
+                ground: [
+                    { note: 'TAXI 基本消費 30 分鐘' },
+                    { note: 'PAX 通常在 T4 的 B31' },
+                ],
+                departure: [
+                    { note: '很忙的機場，早點接 AP' },
+                    { note: 'Cargo Bay 後推不用申請，monitor GND' },
+                ],
+                arrival: [
+                    { note: '常常會換跑道，Chart 先準備好' },
+                    { note: '若快到 IGN 還沒收到 GATE，換 GLOBAL (131.3) 問' },
+                ],
+                hotel: {
+                    name: 'Four Points by Sheraton Flushing',
+                    address: '33-68 Farrington St, Queens, NY 11354',
+                    phone: '+1 718-939-3368',
+                    notes: [
+                    '附近有很多餐廳 (美食街)',
+                    'PICK UP TIME: DEP-0130',
+                    '治安不是很好，晚上少出去'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KLAX',
+                icao: 'KLAX',
+                iata: 'LAX',
+                name: 'Los Angeles / 洛杉磯',
+                updated: '2024/06',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                    { label: 'Procedure', value: 'FCOMP(24/25) / NADP1(06/07)' },
+                ],
+                ground: [
+                    { note: 'D-10 的 RAMP TOW 是 GND NORTH' },
+                    { note: '25R 起飛未獲許可不可越過 HOLDING POSITION' },
+                ],
+                departure: [
+                    { note: '通常離場高度 5000ft / 125.2' },
+                    { note: 'SMO/154 海岸線前不可轉彎' },
+                ],
+                arrival: [
+                    { note: '貨機停 ICC-5 RAMP' },
+                    { note: 'RWY24R/25L 通常用 IRNMN 或 HUULL ARR' },
+                ],
+                hotel: {
+                    name: 'Hilton LAX Airport Hotel',
+                    address: '5711 West Century Boulevard, Los Angeles',
+                    phone: '1-310-410-4000',
+                    notes: [
+                    '一樓 Bistro 24小時',
+                    'Crew Lounge: 4042',
+                    'PICK UP TIME: DEP-0200 (PAX)'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KLCK',
+                icao: 'KLCK',
+                iata: 'LCK',
+                name: 'Columbus / 哥倫布',
+                updated: '2019/06',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                    { label: 'Procedure', value: 'FCOMP / NADP1 (23-07L)' },
+                    { label: 'PDC', value: 'No' },
+                ],
+                ground: [
+                    { note: 'Parking at RAMP2 or RAMP3 follow me' },
+                    { note: 'TAXI SPD 13kts' },
+                ],
+                departure: [
+                    { note: '通常用 05R/23L 離場' },
+                    { note: 'Initial 3000ft / 134.0' },
+                ],
+                arrival: [
+                    { note: 'RWY 23R only RNAV' },
+                    { note: 'ELEV 744ft' },
+                ]
+                }
+            },
+            {
+                id: 'KMIA',
+                icao: 'KMIA',
+                iata: 'MIA',
+                name: 'Miami / 邁阿密',
+                updated: '2018/07',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-5(W)/-4(S)' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'CGO Area W-59 (Eastern)' },
+                    { note: 'Gate 內開車要跟 Miami Gates (130.5) 要許可' },
+                ],
+                departure: [
+                    { note: '通常用 09/27 離場' },
+                    { note: 'WINCO 5000ft, FREQ 119.45' },
+                ],
+                arrival: [
+                    { note: '通常用 09/27 進場' },
+                    { note: 'ILS 09/27 無 DME' },
+                ],
+                hotel: {
+                    name: 'HYATT House Miami airport',
+                    address: '5710 Blue Lagoon Dr, Miami, FL 33126',
+                    phone: '(305)269-1922',
+                    notes: [
+                    '早餐 0600~1000',
+                    '飯店後面有超市',
+                    'PICK UP TIME: DEP-0130'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KORD',
+                icao: 'KORD',
+                iata: 'ORD',
+                name: 'Chicago / 芝加哥',
+                updated: '2025/01',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                    { label: 'Procedure', value: 'FCOMP / NADP1' },
+                ],
+                ground: [
+                    { note: '進 NorthEast Cargo Ramp NN 前叫 122.95' },
+                ],
+                departure: [
+                    { note: '通常用 09C/27C-FF 離場' },
+                    { note: 'DEP SPD 250 until advised' },
+                ],
+                arrival: [
+                    { note: '通常用 10C/28C 進場' },
+                    { note: 'Center 有時會先給 MSN QNH，再給 ORD QNH' },
+                ],
+                hotel: {
+                    name: 'Doubletree Hotel-Chicago Arlington Heights',
+                    address: '75 West Algonquin Road, Arlington Heights, IL',
+                    phone: '847-427-4240',
+                    notes: [
+                    '對面有日式 Mall Mitsuwa',
+                    'PICK UP TIME: DEP-0130'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KSDF',
+                icao: 'KSDF',
+                iata: 'SDF',
+                name: 'Louisville / 路易維爾',
+                updated: '2021/09',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-6(W)/-5(S)' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'Ramp11 is not controlled by ATC' },
+                    { note: 'No taxi light on the Ramp' },
+                ],
+                departure: [
+                    { note: 'Preferred RWY 17R/35L' },
+                    { note: 'Initial 5000ft / 132.075' },
+                ],
+                arrival: [
+                    { note: 'Preferred RWY 17L/R' },
+                    { note: 'If landing 17R vacated via B, NOT end of RWY' },
+                ]
+                }
+            },
+            {
+                id: 'KSEA',
+                icao: 'KSEA',
+                iata: 'SEA',
+                name: 'Seattle / 西雅圖',
+                updated: '2024/12',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'CGO RAMP 都要跟 RAMP CTRL 126.875 要後推' },
+                ],
+                departure: [
+                    { note: '考量重量使用 34R/16L' },
+                    { note: 'Initial 9000 / 120.4' },
+                ],
+                arrival: [
+                    { note: 'ILS Signal 常常被干擾' },
+                    { note: '五邊常常會帶很高' },
+                ],
+                hotel: {
+                    name: 'Doubletree by Hilton Seattle APT',
+                    address: '18740 International Boulevard, Seattle, WA',
+                    phone: '206-246-8600',
+                    notes: [
+                    '早餐 Voucher $25',
+                    'PICK UP TIME: DEP-0120'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KSFO',
+                icao: 'KSFO',
+                iata: 'SFO',
+                name: 'San Francisco / 舊金山',
+                updated: '2019/12',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                    { label: 'Procedure', value: 'FCOMP(10) / NADP1(28)' },
+                ],
+                departure: [
+                    { note: '離場常用 28L/R' },
+                    { note: 'DEP ALT 3000 / 135.1' },
+                ],
+                arrival: [
+                    { note: 'Cargo 通常用 28L, Gate PLOT10' },
+                    { note: '永遠計畫 QUIET BRIDGE' },
+                ],
+                hotel: {
+                    name: 'Crowne Plaza Foster City Hotel',
+                    address: '1221 Chess Drive Foster City, CA 94404',
+                    phone: '650-570-5700',
+                    notes: [
+                    'COSTCO 在飯店另一頭',
+                    'PICK UP: PAX DEP-0200 / CGO DEP-0120'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'KVCV',
+                icao: 'KVCV',
+                iata: 'VCV',
+                name: 'Victorville / 維克多維爾',
+                updated: '2024/07',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-8(W)/-7(S)' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                departure: [
+                    { note: '沒有 SID，通常 RDR VCT to PMD' },
+                    { note: 'DEP 124.55' },
+                ],
+                arrival: [
+                    { note: '沒有 ARR，只會 RDR VCT VISUAL' },
+                    { note: '熱對流明顯，跑道寬 150m 易有高進場錯覺' },
+                    { note: '停 Million Air (C2-C ramp)' },
+                ],
+                hotel: {
+                    name: 'DoubleTree by Hilton Hotel Ontario Airport',
+                    address: '222 N Vineyard Ave., Ontario, CA91764',
+                    phone: '909-937-0900',
+                    notes: [
+                    '沒有提供早餐',
+                    'ONT 飯店接車在 1 棟跟 2 棟中間'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'PANC',
+                icao: 'PANC',
+                iata: 'ANC',
+                name: 'Anchorage / 安克拉治',
+                updated: '2023/07',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-9(W)/-8(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '通常用 33 起飛，Initial 4000\'' },
+                    { note: 'RWY33 爬升率 6.75% (400\'/NM)' },
+                ],
+                arrival: [
+                    { note: 'RWY33 沒有 ARR/APP Chart，通常 RDR VECTOR 90° 攔五邊' },
+                    { note: 'RWY33 只有 REIL，跟 TRACK 有一點 OFFSET' },
+                ],
+                hotel: {
+                    name: 'Hyatt House Anchorage',
+                    address: '5141 Business Park Blvd, Anchorage, AK',
+                    phone: '+1 907-992-2200',
+                    notes: [
+                    '早餐 0600~0930',
+                    'PICK UP TIME: DEP-0115',
+                    'Costco 接駁 1030 出發'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'PHNL',
+                icao: 'PHNL',
+                iata: 'HNL',
+                name: 'Honolulu / 檀香山',
+                updated: '2014/03',
+                region: 'North America',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC-10' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '通常用 08R 起飛' },
+                    { note: '起飛後 18000\' 以前 LOGON KZAK' },
+                ],
+                arrival: [
+                    { note: '通常用 08L 落地' },
+                    { note: 'ILS 都沒有 DME' },
+                ],
+                hotel: {
+                    name: 'RAMADA PLAZA',
+                    address: '1830 Ala Moana Blvd. Honolulu, Hawaii',
+                    phone: '(808)955-1111',
+                    notes: [
+                    '附近有麥當勞及 ABC Store',
+                    'Ala Moana Mall 在附近'
+                    ]
+                }
+                }
+            },
+
+            // --- EUROPE ---
+            {
+                id: 'EDDF',
+                icao: 'EDDF',
+                iata: 'FRA',
+                name: 'Frankfurt / 法蘭克福',
+                updated: '2016/12',
+                region: 'Europe',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'PAX E5, CGO S11' },
+                ],
+                departure: [
+                    { note: '離場常用 RWY18' },
+                    { note: 'RNAV 會有 OVERLAY 字樣' },
+                ],
+                arrival: [
+                    { note: '通常用 07R/25L' },
+                    { note: '要預期 ARRIVAL 會給 RDR VECTOR' },
+                ],
+                hotel: {
+                    name: 'Sheraton Frankfurt Airport Hotel',
+                    address: 'Hugo Eckener Ring 15, Frankfurt Airport',
+                    phone: '+49-69-69770',
+                    notes: [
+                    '早餐 €14 (報房號)',
+                    '房間冰箱上鎖',
+                    'Crew Lounge 3020 有微波爐'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'EGCC',
+                icao: 'EGCC',
+                iata: 'MAN',
+                name: 'Manchester / 曼徹斯特',
+                updated: '2016/12',
+                region: 'Europe',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+0(W)/+1(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                arrival: [
+                    { note: 'Clear for Approach 並沒有 Clear 下降高度' },
+                ],
+                hotel: {
+                    name: 'Radisson Blu Hotel',
+                    address: 'Chicago Avenue Manchester M90 3RA',
+                    phone: '44-161-4905000',
+                    notes: [
+                    '冰箱有電子偵測勿動',
+                    '沒有微波爐'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'EHAM',
+                icao: 'EHAM',
+                iata: 'AMS',
+                name: 'Amsterdam / 阿姆斯特丹',
+                updated: '2024/01',
+                region: 'Europe',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'RWY24 進跑道在 S8' },
+                    { note: 'F Gate 密碼: 2305A' },
+                ],
+                departure: [
+                    { note: 'Noise Sensor 敏感，早點接 A/P' },
+                    { note: '離場轉彎坡度用 25°' },
+                ],
+                arrival: [
+                    { note: 'CGO Gate 通常在 S Ramp' },
+                    { note: '落完地後 4 發動機機型關一顆滑行' },
+                ],
+                hotel: {
+                    name: 'Novotel Amsterdam City',
+                    address: 'Europaboulevard 10, 1083 AD Amsterdam',
+                    phone: '020-541-1123',
+                    notes: [
+                    '可帶微波食品入境',
+                    'PICK UP TIME: DEP-0200'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'ELLX',
+                icao: 'ELLX',
+                iata: 'LUX',
+                name: 'Luxembourg /盧森堡',
+                updated: '2026/02',
+                region: 'Europe',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'OFP 直接送飛機，不用去 CGOLUX' },
+                ],
+                departure: [
+                    { note: 'Initial 4000ft ASAP pass 500\' contact DEP 120.885' },
+                ],
+                arrival: [
+                    { note: '落地用 Idle Reverse' },
+                    { note: 'Cargo Parking Gate P7' },
+                ],
+                hotel: {
+                    name: 'NOVOTEL Kirchberg',
+                    address: '6, rue du Fort Niedergrunewald L-2226',
+                    phone: '+352-429848-1',
+                    notes: [
+                    '輕軌跟市區公車不用錢',
+                    'PICK UP TIME: DEP-0200',
+                    '飲水機有氣泡水'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'LKPR',
+                icao: 'LKPR',
+                iata: 'PRG',
+                name: 'Prague / 布拉格',
+                updated: '2018/03',
+                region: 'Europe',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'CGO Gate E6/E7A' },
+                ],
+                arrival: [
+                    { note: '常用 RWY24，跑道中間下坡' },
+                    { note: 'Noise Sensor 關係，若用 RWY31 盡量不 reverse' },
+                ]
+                }
+            },
+            {
+                id: 'LIMC',
+                icao: 'LIMC',
+                iata: 'MXP',
+                name: 'Milano / 米蘭',
+                updated: '2012/03',
+                region: 'Europe',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+1(W)/+2(S)' },
+                    { label: 'Procedure', value: 'FCOMP(10)/NADP1(28)' },
+                ],
+                departure: [
+                    { note: 'DEP Freq: 125.75' },
+                ],
+                arrival: [
+                    { note: 'Ramp 715-718' },
+                    { note: '進場通常會帶很高' },
+                ]
+                }
+            },
+
+            // --- ASIA / MIDDLE EAST ---
+            {
+                id: 'OMAA',
+                icao: 'OMAA',
+                iata: 'AUH',
+                name: 'Abu Dhabi / 阿布達比',
+                updated: '2015/01',
+                region: 'Middle East',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+4' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                departure: [
+                    { note: '爬升可能有逆溫，考慮 CLB1' },
+                    { note: 'WestBound 進 TEHRAN 提早 10 分鐘叫' },
+                ],
+                arrival: [
+                    { note: 'Cargo 停機位在 T2 Apron' },
+                ],
+                hotel: {
+                    name: 'Hala Arjaan by Rotana',
+                    address: 'P.O.Box 45200 Abu Dhabi',
+                    phone: '971-2-6979071',
+                    notes: [
+                    '有廚房、洗衣機',
+                    'PICK UP TIME: DEP-0130'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'OMDW',
+                icao: 'OMDW',
+                iata: 'DWC',
+                name: 'Dubai / 杜拜',
+                updated: '2023/04',
+                region: 'Middle East',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+4' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'GATE 在 S3 的 RAMP' },
+                    { note: 'Taxi 可能會給 Follow the green' },
+                ],
+                departure: [
+                    { note: 'RWY12 離場通常是 RWY HDG, Initial 3000\'' },
+                ],
+                arrival: [
+                    { note: '離 OMDB 很近，會下很快或很晚下' },
+                ],
+                hotel: {
+                    name: 'Rose Rayhaan By Rotana',
+                    address: 'Sheikh Zayed Road, Dubai',
+                    phone: '+971 4 2792449',
+                    notes: [
+                    '飯店對面有 24H 餐廳 Metro Falcon',
+                    'PICK UP TIME: DEP-0200'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'RJAA',
+                icao: 'RJAA',
+                iata: 'NRT',
+                name: 'Narita / 成田',
+                updated: '2025/12',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+9' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'PUSHBACK 前 10 分鐘開 APU' },
+                    { note: '開車前 5 分鐘要 CLEARANCE' },
+                ],
+                departure: [
+                    { note: '通常用 PIGOK DEP FL240' },
+                    { note: '通常用 34L/16R 離場' },
+                ],
+                arrival: [
+                    { note: '通常用 RUTAS G (16L) / RUTAS T (34R)' },
+                    { note: 'RWY 34 有 Gear Down Operation' },
+                ],
+                hotel: {
+                    name: 'Garden Hotel',
+                    address: '241-1 Yoshikura, Narita, Chiba',
+                    phone: '0476-23-5522',
+                    notes: [
+                    '對面有 24H 超商 Mini Shop',
+                    '飯店有 BUS 去 AEON Mall',
+                    'Check-in 行李到 H 櫃台'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'RJBB',
+                icao: 'RJBB',
+                iata: 'KIX',
+                name: 'Kansai / 關西',
+                updated: '2023/10',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+9' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: 'Max SPD 200K below 3000\'' },
+                    { note: '通常用 HELEN SID, Initial 9000\'' },
+                ],
+                arrival: [
+                    { note: '通常用 06L/24R 進場' },
+                    { note: 'RWY24 比較複雜，建議用 LNAV/VNAV' },
+                ],
+                hotel: {
+                    name: 'Hotel Nikko Kansai Airport',
+                    address: '泉佐野市泉州空港北1番地',
+                    phone: '072-455-1111',
+                    notes: [
+                    '一樓有便利商店',
+                    'Pick Up Time 參考 Crew Info'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'RJCC',
+                icao: 'RJCC',
+                iata: 'CTS',
+                name: 'New Chitose / 新千歲',
+                updated: '2016/12',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+9' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '通常用 01L/19R' },
+                    { note: 'DEP FREQ 124.7; FL240' },
+                ],
+                arrival: [
+                    { note: '通常用 01R/19L' },
+                    { note: '低空風很亂' },
+                ],
+                hotel: {
+                    name: 'Hotel Emisia Sapporo',
+                    address: '5-25 Atsubetsu Chuo 2-jo 5-chome',
+                    phone: '+81(11)895-8811',
+                    notes: [
+                    '早餐券 0630~1030',
+                    '坐 JR 到札幌較快 ¥260'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'RJFF',
+                icao: 'RJFF',
+                iata: 'FUK',
+                name: 'Fukuoka / 福岡',
+                updated: '2016/04',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+9' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'PAX GATE 53-58' },
+                ],
+                departure: [
+                    { note: '通常用 MORIO DEP' },
+                    { note: 'Initial FL160' },
+                ],
+                arrival: [
+                    { note: 'RWY16 通常很早下到 2000\'' },
+                    { note: 'RWY34 通常給 VISUAL' },
+                ]
+                }
+            },
+            {
+                id: 'RJGG',
+                icao: 'RJGG',
+                iata: 'NGO',
+                name: 'Nagoya / 名古屋',
+                updated: '2019/12',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+9' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '通常用 ISE DEP' },
+                    { note: 'Initial 7000ft' },
+                ],
+                arrival: [
+                    { note: 'L/G down 3000B' },
+                    { note: 'Final Flap 1500B' },
+                ],
+                hotel: {
+                    name: 'Comfort Hotel',
+                    address: '4 Chome-2-3 Centrair, Tokoname',
+                    phone: '+81 569-38-7211',
+                    notes: [
+                    '早餐 0630~1030',
+                    '一樓出口右轉有 7-11'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'RKSI',
+                icao: 'RKSI',
+                iata: 'ICN',
+                name: 'Incheon / 仁川',
+                updated: '2020/02',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+9' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'PDC 要在 TSAT-5 才能要' },
+                    { note: '通常 Follow the green' },
+                ],
+                departure: [
+                    { note: '通常用 15R/33L' },
+                    { note: 'Initial FL260' },
+                ],
+                arrival: [
+                    { note: '通常用 15L/33R' },
+                    { note: 'IDLE REV' },
+                ]
+                }
+            },
+            {
+                id: 'ROAH',
+                icao: 'ROAH',
+                iata: 'OKA',
+                name: 'Naha / 那霸',
+                updated: '2018/07',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+9' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                departure: [
+                    { note: '有 1000\' 高度限制，ACC/THR RED 用 700\'' },
+                    { note: 'Max SPD 200Kt BELOW 3000\'' },
+                ],
+                arrival: [
+                    { note: 'RWY18 只有 VOR 或 RNAV' },
+                    { note: 'RWY36 LOC 跟跑道是斜的' },
+                ]
+                }
+            },
+            {
+                id: 'RPLL',
+                icao: 'RPLL',
+                iata: 'MNL',
+                name: 'Manila / 馬尼拉',
+                updated: '2019/03',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: 'TOW 常常給 RWY HDG 7000\'' },
+                    { note: '去 HKG 離場通常用 CAB_' },
+                ],
+                arrival: [
+                    { note: 'TMA SPD 250K' },
+                    { note: 'ILS 常常被干擾' },
+                ]
+                }
+            },
+            {
+                id: 'VHHH',
+                icao: 'VHHH',
+                iata: 'HKG',
+                name: 'Hong Kong / 香港',
+                updated: '2025/02',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'PDC 0730-0030LT' },
+                ],
+                departure: [
+                    { note: '5000ft / 122.0' },
+                    { note: '2300LT 後多用 RASSE3A (Noise)' },
+                ],
+                arrival: [
+                    { note: '進場有些點有 SPD LIMIT' },
+                    { note: '過 TOPUN 才可以上 APP Mode' },
+                ],
+                hotel: {
+                    name: 'REGAL HOTEL 富豪機場酒店',
+                    address: '9 Cheong Tat Road, HKIA',
+                    phone: '+852-22868888',
+                    notes: [
+                    '貨機過海關後去 Gate 523 搭接駁車',
+                    'WiFi 帳號房號 密碼 Last Name'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'VABB',
+                icao: 'VABB',
+                iata: 'BOM',
+                name: 'Mumbai / 孟買',
+                updated: '2022/07',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+5.5' },
+                    { label: 'Procedure', value: 'FCOMP / NADP1' },
+                ],
+                ground: [
+                    { note: 'Taxi SPD < 15Kts' },
+                    { note: 'DCL 提前 20 分鐘' },
+                ],
+                departure: [
+                    { note: '通常用 09/27' },
+                    { note: 'FL80 通過 800ft FREQ 127.9' },
+                ],
+                arrival: [
+                    { note: 'FL150 以下 SPD 220K' },
+                    { note: '冬天能見度差，多帶油' },
+                ]
+                }
+            },
+            {
+                id: 'VIDP',
+                icao: 'VIDP',
+                iata: 'DEL',
+                name: 'Delhi / 德里',
+                updated: '2026/02',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+5.5' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'Clearance 要報 POB' },
+                ],
+                departure: [
+                    { note: 'RWY28 去 EUR 用 BUTOP RNAV' },
+                    { note: '離場 7% 梯度，考慮 NADP1' },
+                ],
+                arrival: [
+                    { note: 'FL290 以下 SPD 270K' },
+                    { note: '記得填 Crew Landing Permit' },
+                ]
+                }
+            },
+            {
+                id: 'VTBS',
+                icao: 'VTBS',
+                iata: 'BKK',
+                name: 'Bangkok / 曼谷',
+                updated: '2024/02',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+7' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: 'Clearance 要 fully READY' },
+                    { note: 'APU 僅能使用於關車後 10mins 及開車前 5mins' },
+                ],
+                departure: [
+                    { note: '通常離場都用 L 跑道' },
+                ],
+                arrival: [
+                    { note: '通常到場都用 R 跑道' },
+                ],
+                hotel: {
+                    name: 'Golden Tulip Sovereign Hotel',
+                    address: '92 Soi Saengcham, Bangkok',
+                    phone: '+66 2641-4777',
+                    notes: [
+                    '早餐 $300',
+                    'PICK UP TIME: DEP-0200',
+                    '捷運 Phra Ram 9 走路 12 分鐘'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'VVNB',
+                icao: 'VVNB',
+                iata: 'HAN',
+                name: 'Hanoi / 河內',
+                updated: '2025/05',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+7' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '習慣用 11R/29L 離場' },
+                    { note: '離場 5000 / FREQ: 125.1' },
+                ],
+                arrival: [
+                    { note: '通常用 11L/29R，常常 Short cut' },
+                    { note: 'RWY 11L 沒有 CL' },
+                ],
+                hotel: {
+                    name: 'Movenpick Living West Hanoi',
+                    address: '21 Duy Tan, Cau Giay, Hanoi',
+                    phone: '+84 24 38 255 255',
+                    notes: [
+                    '早餐 0600~1030',
+                    '出門右邊有 7-11',
+                    'Pick up: ETD-3Hrs'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'VVTS',
+                icao: 'VVTS',
+                iata: 'SGN',
+                name: 'Ho Chi Minh / 胡志明',
+                updated: '2025/03',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+7' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                departure: [
+                    { note: '習慣用 07R/25L 離場' },
+                    { note: 'Initial FL290, FREQ 125.5' },
+                ],
+                arrival: [
+                    { note: '習慣用 07L/25R 到場' },
+                    { note: 'RW25L/R 後會走 V 而不是 S' },
+                ],
+                hotel: {
+                    name: 'Eastin Grand Hotel Saigon',
+                    address: '253 Nguyen Van Troi Street',
+                    phone: '84 838 449 222',
+                    notes: [
+                    '附近有便利商店 (冰箱不冷)',
+                    'PICK-UP = 1+30'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'WIII',
+                icao: 'WIII',
+                iata: 'CGK',
+                name: 'Jakarta / 雅加達',
+                updated: '2025/03',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+7' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                departure: [
+                    { note: 'CARGO 常用 07R 離場' },
+                    { note: '25L 離場 TOW 常給 RWY HDG' },
+                ],
+                arrival: [
+                    { note: 'ILS 都沒有 DME' },
+                    { note: 'ILS 訊號很不好，要小心' },
+                ],
+                hotel: {
+                    name: 'Novotel Tangerang',
+                    address: 'Tangcity Superblock, Tangerang',
+                    phone: '+62 21 29679999',
+                    notes: [
+                    'Executive Lounge 20F (早餐/下午茶)',
+                    '健身房 24hrs',
+                    '穆斯林齋戒月 2~4 月'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'WMKK',
+                icao: 'WMKK',
+                iata: 'KUL',
+                name: 'Kuala Lumpur / 吉隆坡',
+                updated: '2019/04',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'CGO RAMP 在 F01-03' },
+                ],
+                departure: [
+                    { note: '通常用 14R/32R 離場' },
+                    { note: 'Initial ALT 6000\'' },
+                ],
+                arrival: [
+                    { note: '下降速度 270K' },
+                    { note: '通常用 BOBOIS RNAV ARR ILS32L' },
+                ],
+                hotel: {
+                    name: 'Putrajaya Marriott Hotel',
+                    address: 'IOI Resort, 62502 Putrajaya',
+                    phone: '(603)89498888',
+                    notes: [
+                    'VIP Lounge 12F',
+                    'PICK UP TIME: DEP-0200',
+                    '附近有 iOi City Mall'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'WMKP',
+                icao: 'WMKP',
+                iata: 'PEN',
+                name: 'Penang / 檳城',
+                updated: '2024/08',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                departure: [
+                    { note: '可能用 Departure VPG 或 RDR Vector' },
+                    { note: 'FL240, ASAP' },
+                ],
+                arrival: [
+                    { note: '下降速度 270K' },
+                    { note: '跑道沒有 CL' },
+                ],
+                hotel: {
+                    name: 'Hotel Jen',
+                    address: 'Magazine Rd., 10300 Penang',
+                    phone: '(604)2622622',
+                    notes: [
+                    '16F 有 VIP Lounge',
+                    'PICK UP TIME: DEP-0150',
+                    '右轉大排檔'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'WSSS',
+                icao: 'WSSS',
+                iata: 'SIN',
+                name: 'Singapore / 新加坡',
+                updated: '2025/05',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'Clearance 後 5 分鐘內後推' },
+                    { note: 'Taxi R/S SPD LMT 20K' },
+                ],
+                departure: [
+                    { note: '通常用 02C/20C' },
+                    { note: 'DEP SPD 230K below 4000\'' },
+                ],
+                arrival: [
+                    { note: '通常用 02L/20R' },
+                ],
+                hotel: {
+                    name: 'Crowne Plaza at Singapore Changi Airport',
+                    address: '75 Airport Boulevard',
+                    phone: '+65-6823-5300',
+                    notes: [
+                    '飯店連接 Terminal 3',
+                    'PICK UP TIME: DEP-0145',
+                    'WiFi: SINCP'
+                    ]
+                }
+                }
+            },
+            {
+                id: 'ZBAA',
+                icao: 'ZBAA',
+                iata: 'PEK',
+                name: 'Beijing / 北京',
+                updated: '2019/07',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '01-900m / FREQ 127.75' },
+                    { note: '加速收外型 3120ft，減推力 1650ft' },
+                ],
+                arrival: [
+                    { note: '能見度報的比實際高' },
+                    { note: '通常停 510' },
+                ]
+                }
+            },
+            {
+                id: 'ZGGG',
+                icao: 'ZGGG',
+                iata: 'CAN',
+                name: 'Guangzhou / 廣州',
+                updated: '2024/04',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'NADP', value: 'NADP1' },
+                    { label: 'EOP', value: '01/02' },
+                ],
+                ground: [
+                    { note: 'TAXI 會給 ROUTE CODE' },
+                ],
+                departure: [
+                    { note: '通常用 RWY 01/19 離場: VIBO1B' },
+                    { note: 'FREQ 119.7 ASAP' },
+                ],
+                arrival: [
+                    { note: '通常 OVGOT 4500m (14800ft)' },
+                    { note: 'PAX 停 148~158，有 Follow Me Car' },
+                ],
+                remarks: [
+                    { note: '時段 0600-1000L 有流控，貨機不可以後推' },
+                    { note: '機外檢查門密碼 1234V' }
+                ]
+                }
+            },
+            {
+                id: 'ZGSZ',
+                icao: 'ZGSZ',
+                iata: 'SZX',
+                name: 'Shenzhen / 深圳',
+                updated: '2024/06',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                ground: [
+                    { note: '後推指示顏色翼尖朝向塔台' },
+                ],
+                departure: [
+                    { note: '通常用 15/33 OVG9WD/YD' },
+                    { note: 'Initial 通常是 1200m' },
+                ],
+                arrival: [
+                    { note: '貨機通常停 61 或 107 Remote' },
+                ],
+                remarks: [
+                    { note: '地面航管 Delay 超過半小時是正常現象' }
+                ]
+                }
+            },
+            {
+                id: 'ZSAM',
+                icao: 'ZSAM',
+                iata: 'XMN',
+                name: 'Xiamen / 廈門',
+                updated: '2025/08',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '離場高度 900m(3000ft) / 121.35 ASAP' },
+                ],
+                arrival: [
+                    { note: 'RWY 05 用 TEB91A' },
+                ]
+                }
+            },
+            {
+                id: 'ZSNJ',
+                icao: 'ZSNJ',
+                iata: 'NKG',
+                name: 'Nanjing / 南京',
+                updated: '2019/05',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'NADP', value: 'NADP1' },
+                ],
+                departure: [
+                    { note: '通常用 06/24 CJ61/44X' },
+                    { note: 'Initial 900M' },
+                ],
+                arrival: [
+                    { note: 'MISS APP FMC 沒有 HOLDing 要自己做' },
+                ]
+                }
+            },
+            {
+                id: 'ZSPD',
+                icao: 'ZSPD',
+                iata: 'PVG',
+                name: 'Shanghai / 上海',
+                updated: '2022/03',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                departure: [
+                    { note: '通常用 17L/35R' },
+                    { note: 'Initial 900m / 125.4 ASAP' },
+                ],
+                arrival: [
+                    { note: '貨機通常給西跑道 17R/35L' },
+                    { note: 'CGO 停 CGO3' },
+                ]
+                }
+            },
+            {
+                id: 'ZUCK',
+                icao: 'ZUCK',
+                iata: 'CKG',
+                name: 'Chongqing / 重慶',
+                updated: '2025/08',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: '貨機停 North Cargo Ramp' },
+                    { note: '貨機坪沒有 Leading line' },
+                ],
+                departure: [
+                    { note: 'Clearance 1500m / 125.2' },
+                    { note: '加速高度依 OPT 指示' },
+                ],
+                arrival: [
+                    { note: 'QJG SPD 250' },
+                    { note: '塔台通常會指示脫離方向' },
+                ]
+                }
+            },
+            {
+                id: 'ZUUU',
+                icao: 'ZUUU',
+                iata: 'CTU',
+                name: 'Chengdu / 成都',
+                updated: '2015/09',
+                region: 'Asia',
+                sections: {
+                general: [
+                    { label: 'Time Zone', value: 'UTC+8' },
+                    { label: 'Procedure', value: 'FCOMP' },
+                ],
+                ground: [
+                    { note: 'PAX 停在 106' },
+                ],
+                departure: [
+                    { note: '通常用 02L/20R' },
+                    { note: 'Initial 1800M / 127.7' },
+                ],
+                arrival: [
+                    { note: 'ARR FMC 只有 Z 的進場' },
+                    { note: '02R 落地後要在 HP8 報告' },
+                ],
+                remarks: [
+                    { note: 'Trans Level FMC 常常沒有預設' }
+                ]
+                }
+            },
+            {
+                id: 'DEMO',
+                icao: 'DEMO',
+                iata: 'DMO',
+                name: 'Demo Airport',
+                updated: '2014/09',
+                region: 'Other',
+                sections: {
+                general: [{ label: 'Note', value: 'This is a demo entry' }]
+                }
+            }
+        ];
+
+        // --- COMPONENTS ---
+
+        const SectionCard = ({ title, icon: Icon, children, className = "" }) => (
+            <div className={`bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden ${className}`}>
+                <div className="bg-slate-50 px-4 py-3 border-b border-slate-100 flex items-center gap-2">
+                    <Icon className="w-5 h-5 text-blue-600" />
+                    <h3 className="font-semibold text-slate-800">{title}</h3>
+                </div>
+                <div className="p-4">
+                    {children}
+                </div>
+            </div>
+        );
+
+        const DetailRow = ({ label, value }) => (
+            <div className="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
+                <span className="text-slate-500 text-sm font-medium">{label}</span>
+                <span className="text-slate-900 font-semibold text-right">{value}</span>
+            </div>
+        );
+
+        const NoteList = ({ items }) => (
+            <ul className="space-y-3">
+                {items.map((item, idx) => (
+                    <li key={idx} className="flex gap-3 text-slate-700 text-sm leading-relaxed">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 mt-2 flex-shrink-0" />
+                        <span>{item.note}</span>
+                    </li>
+                ))}
+            </ul>
+        );
+
+        const HotelCard = ({ hotel }) => (
+            <div className="space-y-4">
+                <div className="pb-3 border-b border-slate-100">
+                    <h4 className="font-bold text-slate-900 text-lg mb-1">{hotel.name}</h4>
+                    <div className="flex items-start gap-2 text-slate-500 text-sm mb-1">
+                        <Icons.MapPin className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                        <span>{hotel.address}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-500 text-sm">
+                        <span className="font-mono bg-slate-100 px-2 py-0.5 rounded text-slate-600">{hotel.phone}</span>
+                    </div>
+                </div>
+                
+                <div className="space-y-2">
+                    {hotel.notes.map((note, idx) => {
+                        let Icon = Icons.Info;
+                        if (note.toLowerCase().includes('food') || note.includes('早餐') || note.includes('餐廳')) Icon = Icons.Utensils;
+                        else if (note.toLowerCase().includes('wifi') || note.includes('網路')) Icon = Icons.Wifi;
+                        else if (note.toLowerCase().includes('gym') || note.includes('健身')) Icon = Icons.Dumbbell;
+                        else if (note.toLowerCase().includes('pick up') || note.includes('接車')) Icon = Icons.Bus;
+
+                        return (
+                            <div key={idx} className="flex gap-3 text-sm text-slate-700">
+                                <Icon className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                                <span>{note}</span>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        );
+
+        const RegionGroup = ({ region, airports, selectedId, onSelect }) => {
+            const [isOpen, setIsOpen] = useState(true);
+
+            if (airports.length === 0) return null;
+
+            return (
+                <div className="mb-2">
+                    <button 
+                        onClick={() => setIsOpen(!isOpen)}
+                        className="w-full flex items-center justify-between px-4 py-2 text-xs font-bold text-slate-500 uppercase tracking-wider hover:text-slate-300 transition-colors"
+                    >
+                        <span>{region}</span>
+                        {isOpen ? <Icons.ChevronDown className="w-3 h-3" /> : <Icons.ChevronRight className="w-3 h-3" />}
+                    </button>
+                    
+                    {isOpen && (
+                        <div className="space-y-1">
+                            {airports.map(airport => (
+                                <button
+                                    key={airport.id}
+                                    onClick={() => onSelect(airport.id)}
+                                    className={`w-full text-left px-4 py-2.5 flex items-center justify-between group transition-all relative ${
+                                        selectedId === airport.id 
+                                            ? 'bg-blue-600/10 text-blue-400 border-r-2 border-blue-500' 
+                                            : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+                                    }`}
+                                >
+                                    <div className="pl-2">
+                                        <div className="font-bold flex items-center gap-2">
+                                            <span className={selectedId === airport.id ? 'text-white' : ''}>{airport.icao}</span>
+                                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-mono ${
+                                                selectedId === airport.id ? 'bg-blue-500 text-white' : 'bg-slate-800 text-slate-500 group-hover:text-slate-300'
+                                            }`}>
+                                                {airport.iata}
+                                            </span>
+                                        </div>
+                                        <div className="text-xs mt-0.5 truncate max-w-[180px] opacity-70 font-medium">
+                                            {airport.name}
+                                        </div>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        function NovaAirportGuide() {
+            const [searchQuery, setSearchQuery] = useState('');
+            const [selectedId, setSelectedId] = useState('EAST'); 
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+            const groupedAirports = useMemo(() => {
+                const query = searchQuery.toLowerCase();
+                const filtered = AIRPORTS_DATA.filter(airport => 
+                    airport.icao.toLowerCase().includes(query) || 
+                    airport.iata.toLowerCase().includes(query) || 
+                    airport.name.toLowerCase().includes(query)
+                );
+
+                const groups = {
+                    'Enroute': [],
+                    'North America': [],
+                    'Europe': [],
+                    'Middle East': [],
+                    'Asia': [],
+                    'Other': []
+                };
+
+                filtered.forEach(airport => {
+                    if (groups[airport.region]) {
+                        groups[airport.region].push(airport);
+                    } else {
+                        groups['Other'].push(airport);
+                    }
+                });
+
+                return groups;
+            }, [searchQuery]);
+
+            const activeAirport = AIRPORTS_DATA.find(a => a.id === selectedId);
+
+            const handleSelect = (id) => {
+                setSelectedId(id);
+                setIsMobileMenuOpen(false);
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row text-slate-900 font-sans">
+                    
+                    {/* Mobile Header */}
+                    <div className="md:hidden bg-slate-900 text-white p-4 flex justify-between items-center sticky top-0 z-20 shadow-md">
+                        <div className="flex items-center gap-2">
+                            <Icons.Plane className="w-6 h-6 text-blue-400" />
+                            <span className="font-bold text-lg">Nova's Guide</span>
+                        </div>
+                        <button onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+                            {isMobileMenuOpen ? <Icons.X /> : <Icons.Menu />}
+                        </button>
+                    </div>
+
+                    {/* Sidebar Navigation */}
+                    <aside className={`
+                        fixed inset-y-0 left-0 z-10 w-72 bg-slate-900 text-slate-300 flex flex-col transition-transform duration-300 ease-in-out border-r border-slate-800
+                        ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
+                        md:translate-x-0 md:static md:h-screen
+                    `}>
+                        <div className="p-6 border-b border-slate-800 hidden md:flex items-center gap-3 bg-slate-900/50 backdrop-blur-sm sticky top-0 z-10">
+                            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-900/20">
+                                <Icons.Plane className="w-6 h-6" />
+                            </div>
+                            <div>
+                                <h1 className="font-bold text-white text-lg leading-tight">Nova's</h1>
+                                <p className="text-[10px] text-blue-400 font-bold tracking-widest uppercase">Airport Guide 2026</p>
+                            </div>
+                        </div>
+
+                        <div className="p-4 bg-slate-900 sticky top-0 z-10">
+                            <div className="relative group">
+                                <span className="absolute left-3 top-2.5 w-4 h-4 text-slate-500 group-focus-within:text-blue-400 transition-colors">
+                                    <Icons.Search />
+                                </span>
+                                <input 
+                                    type="text" 
+                                    placeholder="Search (e.g., ZUUU, Taipei)" 
+                                    className="w-full bg-slate-800 text-white rounded-xl pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/50 placeholder-slate-500 border border-slate-700 focus:border-blue-500 transition-all"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto px-0 pb-4 scrollbar-thin scrollbar-thumb-slate-700 hover:scrollbar-thumb-slate-600">
+                            <RegionGroup region="Enroute & General" airports={groupedAirports['Enroute']} selectedId={selectedId} onSelect={handleSelect} />
+                            <RegionGroup region="Asia" airports={groupedAirports['Asia']} selectedId={selectedId} onSelect={handleSelect} />
+                            <RegionGroup region="North America" airports={groupedAirports['North America']} selectedId={selectedId} onSelect={handleSelect} />
+                            <RegionGroup region="Europe" airports={groupedAirports['Europe']} selectedId={selectedId} onSelect={handleSelect} />
+                            <RegionGroup region="Middle East" airports={groupedAirports['Middle East']} selectedId={selectedId} onSelect={handleSelect} />
+                            <RegionGroup region="Other" airports={groupedAirports['Other']} selectedId={selectedId} onSelect={handleSelect} />
+                            
+                            {Object.values(groupedAirports).flat().length === 0 && (
+                                <div className="text-center py-12 text-slate-600 text-sm">
+                                    No airports found matching "{searchQuery}"
+                                </div>
+                            )}
+                        </div>
+                        
+                        <div className="p-4 border-t border-slate-800 bg-slate-900 text-[10px] text-center text-slate-600">
+                            <div className="flex justify-center items-center gap-1.5 mb-1">
+                                <Icons.Globe className="w-3 h-3" />
+                                <span>Built by AI Prompt Architect</span>
+                            </div>
+                            <span className="opacity-50">v2026.2 • Offline Ready</span>
+                        </div>
+                    </aside>
+
+                    {/* Main Content Area */}
+                    <main className="flex-1 overflow-y-auto h-screen bg-slate-50/50 relative scroll-smooth">
+                        {activeAirport ? (
+                            <div className="max-w-6xl mx-auto p-4 md:p-8 pb-32">
+                                
+                                <header className="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+                                    <div>
+                                        <div className="flex items-center gap-3 mb-2">
+                                            <h2 className="text-5xl font-black text-slate-900 tracking-tighter">{activeAirport.icao}</h2>
+                                            <span className="px-3 py-1 bg-slate-200 text-slate-600 rounded-lg font-mono font-bold text-2xl border border-slate-300">{activeAirport.iata}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 text-slate-500 font-medium text-lg">
+                                            <Icons.MapPin className="w-5 h-5 text-blue-500" />
+                                            <h3>{activeAirport.name}</h3>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-slate-200 text-sm">
+                                        <Icons.Clock className="w-4 h-4 text-slate-400" />
+                                        <span className="text-slate-500 font-medium">Updated:</span>
+                                        <span className="font-mono font-bold text-blue-600">{activeAirport.updated}</span>
+                                    </div>
+                                </header>
+
+                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                                    
+                                    <div className="lg:col-span-4 space-y-6">
+                                        {activeAirport.sections.general && (
+                                            <SectionCard title="General / 一般資訊" icon={Icons.Info}>
+                                                <div className="space-y-1">
+                                                    {activeAirport.sections.general.map((item, i) => (
+                                                        <DetailRow key={i} label={item.label} value={item.value} />
+                                                    ))}
+                                                </div>
+                                            </SectionCard>
+                                        )}
+
+                                        {activeAirport.sections.ground && (
+                                            <SectionCard title="Ground / 地面" icon={Icons.Anchor}>
+                                                <NoteList items={activeAirport.sections.ground} />
+                                            </SectionCard>
+                                        )}
+                                    </div>
+
+                                    <div className="lg:col-span-8 space-y-6">
+                                        
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            {activeAirport.sections.departure && (
+                                                <SectionCard title="Departure / 離場" icon={Icons.ArrowUpRight} className="border-t-4 border-t-blue-500">
+                                                    <NoteList items={activeAirport.sections.departure} />
+                                                </SectionCard>
+                                            )}
+
+                                            {activeAirport.sections.arrival && (
+                                                <SectionCard title="Arrival / 到場" icon={Icons.ArrowDownRight} className="border-t-4 border-t-emerald-500">
+                                                    <NoteList items={activeAirport.sections.arrival} />
+                                                </SectionCard>
+                                            )}
+                                        </div>
+
+                                        {activeAirport.sections.radio && (
+                                            <SectionCard title="Radio / 無線電" icon={Icons.Radio}>
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                                                {activeAirport.sections.radio.map((item, i) => (
+                                                    <div key={i} className="bg-slate-50 p-3 rounded-lg border border-slate-100 flex flex-col hover:border-blue-200 transition-colors">
+                                                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">{item.label}</span>
+                                                        <span className="font-mono text-lg font-bold text-slate-800 truncate" title={item.value}>{item.value}</span>
+                                                    </div>
+                                                ))}
+                                                </div>
+                                            </SectionCard>
+                                        )}
+
+                                        {activeAirport.sections.remarks && (
+                                            <SectionCard title="Remarks / 備註" icon={Icons.AlertTriangle} className="bg-amber-50/50 border-amber-100">
+                                                <NoteList items={activeAirport.sections.remarks} />
+                                            </SectionCard>
+                                        )}
+
+                                        {activeAirport.sections.hotel && (
+                                            <SectionCard title="Crew Hotel / 住宿與生活" icon={Icons.Hotel} className="bg-indigo-50/30 border-indigo-100">
+                                                <HotelCard hotel={activeAirport.sections.hotel} />
+                                            </SectionCard>
+                                        )}
+                                    </div>
+
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="h-full flex flex-col items-center justify-center text-slate-400 p-8">
+                                <div className="w-24 h-24 bg-slate-200 rounded-full flex items-center justify-center mb-6 opacity-50">
+                                    <Icons.Plane className="w-12 h-12 text-slate-400" />
+                                </div>
+                                <h3 className="text-xl font-bold text-slate-600 mb-2">Welcome to Nova's Guide</h3>
+                                <p className="text-slate-500">Select an airport from the sidebar to view details</p>
+                            </div>
+                        )}
+                    </main>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<NovaAirportGuide />);
+    </script>
+</body>
+</html>
