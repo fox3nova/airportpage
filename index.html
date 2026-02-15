@@ -2,7 +2,14 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Updated viewport for iOS safe areas -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- iOS Web App Capability -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Nova's Guide">
+    
     <title>Nova's Airport Guide 2026</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -29,12 +36,24 @@
             background: #64748b; 
         }
         body {
-            overscroll-behavior-y: none; /* Prevent pull-to-refresh on mobile */
+            /* Prevent elastic scrolling on iOS */
+            overscroll-behavior-y: none; 
+            /* Fix for iOS height calculation */
+            min-height: 100vh;
+            min-height: -webkit-fill-available;
         }
+        html {
+            height: -webkit-fill-available;
+        }
+        /* Safe area utility classes not in default Tailwind CDN */
+        .pt-safe { padding-top: env(safe-area-inset-top); }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+        .pl-safe { padding-left: env(safe-area-inset-left); }
+        .pr-safe { padding-right: env(safe-area-inset-right); }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-900 font-sans overflow-hidden">
-    <div id="root"></div>
+<body class="bg-slate-100 text-slate-900 font-sans overflow-hidden select-none">
+    <div id="root" class="h-full"></div>
 
     <script type="text/babel">
         const { useState, useMemo } = React;
@@ -1780,8 +1799,8 @@
             return (
                 <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row text-slate-900 font-sans">
                     
-                    {/* Mobile Header */}
-                    <div className="md:hidden bg-slate-900 text-white p-4 flex justify-between items-center sticky top-0 z-20 shadow-md">
+                    {/* Mobile Header - Updated with safe area padding */}
+                    <div className="md:hidden bg-slate-900 text-white p-4 pt-safe pl-safe pr-safe flex justify-between items-center sticky top-0 z-20 shadow-md">
                         <div className="flex items-center gap-2">
                             <Icons.Plane className="w-6 h-6 text-blue-400" />
                             <span className="font-bold text-lg">Nova's Guide</span>
@@ -1791,11 +1810,11 @@
                         </button>
                     </div>
 
-                    {/* Sidebar Navigation */}
+                    {/* Sidebar Navigation - Updated with safe area padding */}
                     <aside className={`
                         fixed inset-y-0 left-0 z-10 w-72 bg-slate-900 text-slate-300 flex flex-col transition-transform duration-300 ease-in-out border-r border-slate-800
                         ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
-                        md:translate-x-0 md:static md:h-screen
+                        md:translate-x-0 md:static md:h-screen pt-safe pb-safe pl-safe
                     `}>
                         <div className="p-6 border-b border-slate-800 hidden md:flex items-center gap-3 bg-slate-900/50 backdrop-blur-sm sticky top-0 z-10">
                             <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center text-white shadow-lg shadow-blue-900/20">
@@ -1846,8 +1865,8 @@
                         </div>
                     </aside>
 
-                    {/* Main Content Area */}
-                    <main className="flex-1 overflow-y-auto h-screen bg-slate-50/50 relative scroll-smooth">
+                    {/* Main Content Area - Updated with safe area padding */}
+                    <main className="flex-1 overflow-y-auto h-screen bg-slate-50/50 relative scroll-smooth pr-safe pb-safe">
                         {activeAirport ? (
                             <div className="max-w-6xl mx-auto p-4 md:p-8 pb-32">
                                 
